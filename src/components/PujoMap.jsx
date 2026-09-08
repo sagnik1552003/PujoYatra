@@ -96,13 +96,20 @@ export default function PujoMap() {
   const [poiHintErr, setPoiHintErr] = useState(false);
   const [poiReady, setPoiReady] = useState(false);
   const [poiStatus, setPoiStatus] = useState('');
+  const [searchMessage, setSearchMessage] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const searchTimerRef = useRef(null);
+  const activePopupRef = useRef(null);
+  const popupHoverTimerRef = useRef(null);
+  const lastPopupCloseRef = useRef(0);
+  const supportsHoverRef = useRef(false);
 
   // ---------- apply filters to markers ----------
   const applyFilters = (filterState) => {
     const q = filterState.q.trim().toLowerCase();
     let shown = 0;
+    const hits = [];
     markerObjsRef.current.forEach((m) => {
       const p = m._pandal;
       let ok = true;
@@ -111,9 +118,35 @@ export default function PujoMap() {
       if (filterState.bonedi && !p.b) ok = false;
       if (q && !(p.n.toLowerCase().includes(q) || p.a.toLowerCase().includes(q))) ok = false;
       m._el.classList.toggle('hidden', !ok);
-      if (ok) shown++;
+      m._el.classList.toggle('search-hit', ok && !!q);
+      if (ok) {
+        shown++;
+        if (q) hits.push(m);
+      }
     });
     setShownCount(shown);
+
+    if (!q) {
+      setSearchMessage('');
+      return;
+    }
+    if (hits.length === 0) {
+      setSearchMessage(`No pandals found for “${filterState.q.trim()}”.`);
+      return;
+    }
+    setSearchMessage('');
+
+    const map = mapRef.current;
+    if (!map) return;
+    if (hits.length === 1) {
+      map.flyTo({ center: hits[0].getLngLat(), zoom: Math.max(map.getZoom(), 15), speed: 0.9 });
+    } else {
+      const bounds = hits.reduce(
+        (b, m) => b.extend(m.getLngLat()),
+        new maplibregl.LngLatBounds(hits[0].getLngLat(), hits[0].getLngLat())
+      );
+      map.fitBounds(bounds, { padding: 90, maxZoom: 15, duration: 600 });
+    }
   };
 
   // ---------- init map (once) ----------
@@ -159,6 +192,12 @@ export default function PujoMap() {
     }
 
     function buildMarkers() {
+      // Fine-pointer, hover-capable devices (mouse/trackpad) get details on
+      // hover; touch devices — which have no hover — fall back to tap.
+      supportsHoverRef.current =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
       PANDALS.forEach((p) => {
         const el = document.createElement('div');
         let cls = 'pandal-marker';
@@ -166,16 +205,43 @@ export default function PujoMap() {
         if (p.b) cls += ' bonedi';
         el.className = cls;
 
-        const popup = new maplibregl.Popup({ offset: 14, maxWidth: '240px' }).setHTML(popupHtml(p));
+        const popup = new maplibregl.Popup({
+          offset: 14,
+          maxWidth: window.innerWidth < 480 ? '78vw' : '240px',
+          closeButton: !supportsHoverRef.current,
+        }).setHTML(popupHtml(p));
 
-        const marker = new maplibregl.Marker({ element: el })
-          .setLngLat([p.lng, p.lat])
-          .setPopup(popup)
-          .addTo(map);
+        const marker = new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
 
         marker._pandal = p;
         marker._el = el;
         markerObjsRef.current.push(marker);
+
+        if (supportsHoverRef.current) {
+          const openPopup = () => {
+            clearTimeout(popupHoverTimerRef.current);
+            if (activePopupRef.current && activePopupRef.current !== popup) {
+              activePopupRef.current.remove();
+            }
+            // Skip the delay if another popup just closed — feels instant
+            // when scanning across nearby markers, per tooltip conventions.
+            const delay = Date.now() - lastPopupCloseRef.current < 400 ? 0 : 110;
+            popupHoverTimerRef.current = setTimeout(() => {
+              popup.setLngLat([p.lng, p.lat]).addTo(map);
+              activePopupRef.current = popup;
+            }, delay);
+          };
+          const closePopup = () => {
+            clearTimeout(popupHoverTimerRef.current);
+            popup.remove();
+            if (activePopupRef.current === popup) activePopupRef.current = null;
+            lastPopupCloseRef.current = Date.now();
+          };
+          el.addEventListener('mouseenter', openPopup);
+          el.addEventListener('mouseleave', closePopup);
+        } else {
+          marker.setPopup(popup);
+        }
       });
     }
 
@@ -292,6 +358,16 @@ export default function PujoMap() {
     }
   }, [pharmacies]);
 
+  // ---------- mobile filter sheet: close on Escape ----------
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
   const handleSearchChange = (e) => {
     const val = e.target.value;
     clearTimeout(searchTimerRef.current);
@@ -309,6 +385,7 @@ export default function PujoMap() {
     if (searchInput) searchInput.value = '';
     const map = mapRef.current;
     if (map) map.flyTo({ center: [88.365, 22.565], zoom: 12 });
+    setMenuOpen(false);
   };
 
   return (
@@ -321,8 +398,21 @@ export default function PujoMap() {
             <span className="bn">পূজো</span>
             <h1>Pujo Yatra</h1>
             <span className="count" id="headerCount">{PANDALS.length} pandals</span>
-            <span className="badge-engine">MapLibre · OpenFreeMap</span>
           </div>
+          <button
+            type="button"
+            className="menu-btn"
+            aria-label={menuOpen ? 'Close filters' : 'Open filters'}
+            aria-expanded={menuOpen}
+            aria-controls="pandalPanel"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <span className={`menu-icon${menuOpen ? ' open' : ''}`}>
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
+          </button>
           <div className="search-wrap">
             <input
               id="search"
@@ -330,13 +420,25 @@ export default function PujoMap() {
               placeholder="Search a pandal or a para…"
               autoComplete="off"
               onChange={handleSearchChange}
+              aria-describedby="searchFeedback"
             />
+            <div className={`search-feedback${searchMessage ? ' show' : ''}`} id="searchFeedback" role="status">
+              {searchMessage}
+            </div>
           </div>
         </div>
         <div className="alpona alpona-header"></div>
       </header>
 
-      <div className="panel">
+      <div className={`scrim${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true"></div>
+
+      <div className={`panel${menuOpen ? ' open' : ''}`} id="pandalPanel">
+        <div className="panel-head">
+          <span className="panel-grabber" aria-hidden="true"></span>
+          <button type="button" className="panel-close" onClick={() => setMenuOpen(false)} aria-label="Close filters">
+            ×
+          </button>
+        </div>
         <h2>Pandals</h2>
         <select id="areaFilter" value={area} onChange={(e) => setArea(e.target.value)}>
           <option value="">All areas</option>
@@ -347,39 +449,57 @@ export default function PujoMap() {
           ))}
         </select>
 
-        <div className="toggle-row">
+        <div
+          className="toggle-row"
+          role="switch"
+          aria-checked={marquee}
+          aria-label="Show marquee pandals only"
+          tabIndex={0}
+          onClick={() => setMarquee((v) => !v)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setMarquee((v) => !v))}
+        >
           <span>Marquee only</span>
-          <div
-            className={`switch${marquee ? ' on' : ''}`}
-            id="marqueeToggle"
-            onClick={() => setMarquee((v) => !v)}
-          ></div>
+          <div className={`switch${marquee ? ' on' : ''}`} id="marqueeToggle" aria-hidden="true"></div>
         </div>
-        <div className="toggle-row">
+        <div
+          className="toggle-row"
+          role="switch"
+          aria-checked={bonedi}
+          aria-label="Show bonedi pandals only"
+          tabIndex={0}
+          onClick={() => setBonedi((v) => !v)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setBonedi((v) => !v))}
+        >
           <span>Bonedi only</span>
-          <div
-            className={`switch${bonedi ? ' on' : ''}`}
-            id="bonediToggle"
-            onClick={() => setBonedi((v) => !v)}
-          ></div>
+          <div className={`switch${bonedi ? ' on' : ''}`} id="bonediToggle" aria-hidden="true"></div>
         </div>
 
         <h2>Nearby</h2>
-        <div className={`toggle-row${poiReady ? '' : ' disabled'}`} id="restaurantRow">
+        <div
+          className={`toggle-row${poiReady ? '' : ' disabled'}`}
+          id="restaurantRow"
+          role="switch"
+          aria-checked={restaurants}
+          aria-label="Show restaurants"
+          tabIndex={poiReady ? 0 : -1}
+          onClick={() => setRestaurants((v) => !v)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setRestaurants((v) => !v))}
+        >
           <span>Restaurants</span>
-          <div
-            className={`switch${restaurants ? ' on' : ''}`}
-            id="restaurantToggle"
-            onClick={() => setRestaurants((v) => !v)}
-          ></div>
+          <div className={`switch${restaurants ? ' on' : ''}`} id="restaurantToggle" aria-hidden="true"></div>
         </div>
-        <div className={`toggle-row${poiReady ? '' : ' disabled'}`} id="pharmacyRow">
+        <div
+          className={`toggle-row${poiReady ? '' : ' disabled'}`}
+          id="pharmacyRow"
+          role="switch"
+          aria-checked={pharmacies}
+          aria-label="Show pharmacies"
+          tabIndex={poiReady ? 0 : -1}
+          onClick={() => setPharmacies((v) => !v)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setPharmacies((v) => !v))}
+        >
           <span>Pharmacies</span>
-          <div
-            className={`switch${pharmacies ? ' on' : ''}`}
-            id="pharmacyToggle"
-            onClick={() => setPharmacies((v) => !v)}
-          ></div>
+          <div className={`switch${pharmacies ? ' on' : ''}`} id="pharmacyToggle" aria-hidden="true"></div>
         </div>
         <div className={`poi-hint${poiHintErr ? ' err' : ''}`} id="poiHint">
           {poiHint}
@@ -399,7 +519,7 @@ export default function PujoMap() {
         </button>
       </div>
 
-      <div className="stats" id="statsBar">
+      <div className={`stats${menuOpen ? ' hide-mobile' : ''}`} id="statsBar">
         Showing <b id="shownCount">{shownCount}</b> of {PANDALS.length} pandals{' '}
         <span className="status" id="poiStatus">{poiStatus}</span>
       </div>
