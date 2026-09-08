@@ -31,8 +31,15 @@
 @property --sepia-soft{syntax:'<color>'; inherits:true; initial-value:rgba(232,211,184,1);}
 @property --vermilion{syntax:'<color>'; inherits:true; initial-value:#b8402c;}
 @property --vermilion-soft{syntax:'<color>'; inherits:true; initial-value:rgba(184,64,44,0.14);}
+@property --transit{syntax:'<color>'; inherits:true; initial-value:#2f6f9e;}
 
 :root{
+  /* tells the browser which palette its own native chrome — scrollbars,
+     the <select> popup list, form-control focus rings — should render in,
+     so those bits switch with the theme too instead of staying stuck
+     light. The `::-webkit-scrollbar` rules below then layer bespoke
+     styling for browsers that support it, on top of this. */
+  color-scheme:light;
   transition:
     --bg var(--dur-slow) var(--ease-out), --panel var(--dur-slow) var(--ease-out),
     --panel-solid var(--dur-slow) var(--ease-out), --ink var(--dur-slow) var(--ease-out),
@@ -42,7 +49,7 @@
     --gold var(--dur-slow) var(--ease-out), --gold-soft var(--dur-slow) var(--ease-out),
     --gold-ink var(--dur-slow) var(--ease-out), --sepia var(--dur-slow) var(--ease-out),
     --sepia-soft var(--dur-slow) var(--ease-out), --vermilion var(--dur-slow) var(--ease-out),
-    --vermilion-soft var(--dur-slow) var(--ease-out);
+    --vermilion-soft var(--dur-slow) var(--ease-out), --transit var(--dur-slow) var(--ease-out);
   /* ---- surface & ink ---- */
   --bg:#fdfbf6;
   --panel:rgba(255,253,248,0.78);
@@ -70,6 +77,7 @@
   --sepia-soft:#e8d3b8;
   --vermilion:#b8402c;    /* brand accent, focus, location */
   --vermilion-soft:rgba(184,64,44,0.14);
+  --transit:#2f6f9e;      /* stations / metros */
 
   /* ---- elevation ---- */
   --shadow-sm:0 2px 8px rgba(28,20,10,0.08);
@@ -92,6 +100,7 @@
 
 /* ---- dark theme: a Pujo-night palette (deep maroon-brown, warm ivory ink) ---- */
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#181210;
   --panel:rgba(36,26,21,0.74);
   --panel-solid:#241a15;
@@ -111,6 +120,7 @@
   --sepia-soft:rgba(138,90,44,0.35);
   --vermilion:#e2694f;
   --vermilion-soft:rgba(226,105,79,0.22);
+  --transit:#7fb8e6;
 
   --shadow-sm:0 2px 10px rgba(0,0,0,0.35);
   --shadow-md:0 12px 32px rgba(0,0,0,0.45);
@@ -344,7 +354,22 @@ header::before{
   max-height:calc(100vh - 180px);
   overflow-y:auto;
   animation:rise-in var(--dur-slow) var(--ease-out) 80ms both;
+  /* Firefox's two-value scrollbar styling */
+  scrollbar-width:thin;
+  scrollbar-color:var(--line-strong) transparent;
 }
+/* Chromium/Safari scrollbar — thin, rounded, and tinted with the same ink
+   the rest of the panel's chrome uses, instead of the OS-default bar. */
+.panel::-webkit-scrollbar{width:9px;}
+.panel::-webkit-scrollbar-track{background:transparent;}
+.panel::-webkit-scrollbar-thumb{
+  background-color:var(--line-strong);
+  border-radius:8px;
+  border:2.5px solid transparent;
+  background-clip:padding-box;
+  transition:background-color var(--dur-fast) var(--ease-out);
+}
+.panel::-webkit-scrollbar-thumb:hover{background-color:var(--gold);}
 .panel h2{
   font-family:'JetBrains Mono',monospace;
   font-size:10px; text-transform:uppercase; letter-spacing:0.12em;
@@ -376,6 +401,14 @@ select{
   transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--vermilion-soft);}
+/* the popup list itself is native chrome CSS mostly can't reach, but
+   Chromium/Edge do respect a background/color set on the rows — combined
+   with `color-scheme` above (which handles the browsers that ignore this),
+   the open dropdown ends up in the right palette either way. */
+select option{
+  background-color:var(--panel-solid);
+  color:var(--ink);
+}
 .toggle-row{
   display:flex; align-items:center; justify-content:space-between;
   padding:10px 2px;
@@ -422,6 +455,7 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
 .swatch.bon{background:var(--panel-solid); border:2px solid var(--sepia);}
 .swatch.res{background:var(--gold); border:1.5px solid var(--ink);}
 .swatch.pha{background:var(--ink); border:1.5px solid #fff; box-shadow:0 0 0 1px var(--ink);}
+.swatch.sta{background:var(--transit); border:1.5px solid #fff; box-shadow:0 0 0 1px var(--transit);}
 .swatch.loc{background:var(--vermilion); border:2px solid var(--gold);}
 
 .reset-btn{
@@ -547,6 +581,7 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
 }
 .badge.marquee{background:var(--gold-soft); border-color:var(--gold); color:var(--gold-ink);}
 .badge.bonedi{border-width:1.5px; border-color:var(--sepia); color:var(--sepia);}
+.badge.station{border-color:var(--transit); color:var(--transit);}
 
 /* ---------- stats bar ---------- */
 .stats{

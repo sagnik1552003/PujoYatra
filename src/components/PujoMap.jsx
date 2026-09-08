@@ -28,10 +28,13 @@ function popupHtml(p) {
           <div class="pp-badges">${badges}</div>`;
 }
 
-function poiPopupHtml(name, isRestaurant) {
-  const label = name || (isRestaurant ? 'Restaurant' : 'Pharmacy');
+const POI_LABELS = { restaurant: 'Restaurant', pharmacy: 'Pharmacy', station: 'Station / Metro' };
+const POI_BADGE_CLASS = { restaurant: 'marquee', pharmacy: 'bonedi', station: 'station' };
+
+function poiPopupHtml(name, kind) {
+  const label = name || POI_LABELS[kind];
   return `<div class="pp-name" style="font-size:14px;">${label}</div>
-          <div class="pp-badges"><span class="badge ${isRestaurant ? 'marquee' : 'bonedi'}">${isRestaurant ? 'Restaurant' : 'Pharmacy'}</span></div>`;
+          <div class="pp-badges"><span class="badge ${POI_BADGE_CLASS[kind]}">${POI_LABELS[kind]}</span></div>`;
 }
 
 function emptyFC() {
@@ -55,11 +58,15 @@ function getInitialTheme() {
     : 'light';
 }
 
-// (Re-)adds the restaurant/pharmacy sources & layers. Called on the initial
-// load and again after every theme swap, since setStyle() wipes them.
-function addPOILayers(map, { restaurantData, pharmacyData, restaurantsVisible, pharmaciesVisible }) {
+// (Re-)adds the restaurant/pharmacy/station sources & layers. Called on the
+// initial load and again after every theme swap, since setStyle() wipes them.
+function addPOILayers(
+  map,
+  { restaurantData, pharmacyData, stationData, restaurantsVisible, pharmaciesVisible, stationsVisible }
+) {
   map.addSource('restaurants-src', { type: 'geojson', data: restaurantData });
   map.addSource('pharmacies-src', { type: 'geojson', data: pharmacyData });
+  map.addSource('stations-src', { type: 'geojson', data: stationData });
 
   map.addLayer({
     id: 'restaurants-layer',
@@ -85,20 +92,37 @@ function addPOILayers(map, { restaurantData, pharmacyData, restaurantsVisible, p
       'circle-stroke-color': '#ffffff',
     },
   });
+  map.addLayer({
+    id: 'stations-layer',
+    type: 'circle',
+    source: 'stations-src',
+    layout: { visibility: stationsVisible ? 'visible' : 'none' },
+    paint: {
+      'circle-radius': 5.5,
+      'circle-color': '#2f6f9e',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#ffffff',
+    },
+  });
 }
+
+const POI_LAYER_KIND = {
+  'restaurants-layer': 'restaurant',
+  'pharmacies-layer': 'pharmacy',
+  'stations-layer': 'station',
+};
 
 // Delegated layer events survive setStyle() as long as a layer with the same
 // id exists again, so these only need to be bound once, ever.
 function bindPOIEvents(map) {
-  ['restaurants-layer', 'pharmacies-layer'].forEach((id) => {
+  Object.keys(POI_LAYER_KIND).forEach((id) => {
     map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
     map.on('click', id, (e) => {
       const f = e.features[0];
-      const isRestaurant = id === 'restaurants-layer';
       new maplibregl.Popup({ offset: 10, maxWidth: '200px' })
         .setLngLat(f.geometry.coordinates)
-        .setHTML(poiPopupHtml(f.properties.name, isRestaurant))
+        .setHTML(poiPopupHtml(f.properties.name, POI_LAYER_KIND[id]))
         .addTo(map);
     });
   });
@@ -162,8 +186,9 @@ export default function PujoMap() {
   const [query, setQuery] = useState('');
   const [restaurants, setRestaurants] = useState(false);
   const [pharmacies, setPharmacies] = useState(false);
+  const [stations, setStations] = useState(false);
   const [shownCount, setShownCount] = useState(PANDALS.length);
-  const [poiHint, setPoiHint] = useState('Loading restaurants & pharmacies for the whole city…');
+  const [poiHint, setPoiHint] = useState('Loading restaurants, pharmacies & stations for the whole city…');
   const [poiHintErr, setPoiHintErr] = useState(false);
   const [poiReady, setPoiReady] = useState(false);
   const [poiStatus, setPoiStatus] = useState('');
@@ -179,8 +204,10 @@ export default function PujoMap() {
   const isFirstThemeRunRef = useRef(true);
   const restaurantDataRef = useRef(emptyFC());
   const pharmacyDataRef = useRef(emptyFC());
+  const stationDataRef = useRef(emptyFC());
   const restaurantsRef = useRef(false);
   const pharmaciesRef = useRef(false);
+  const stationsRef = useRef(false);
 
   // ---------- apply filters to markers ----------
   const applyFilters = (filterState) => {
@@ -189,16 +216,18 @@ export default function PujoMap() {
     const hits = [];
     markerObjsRef.current.forEach((m) => {
       const p = m._pandal;
+      // Visibility is driven only by the explicit filters — area/marquee/
+      // bonedi. Search never hides anything; it only highlights a match.
       let ok = true;
       if (filterState.area && p.ar !== filterState.area) ok = false;
       if (filterState.marquee && !p.m) ok = false;
       if (filterState.bonedi && !p.b) ok = false;
-      if (q && !(p.n.toLowerCase().includes(q) || p.a.toLowerCase().includes(q))) ok = false;
+      const matchesQuery = !q || p.n.toLowerCase().includes(q) || p.a.toLowerCase().includes(q);
       m._el.classList.toggle('hidden', !ok);
-      m._el.classList.toggle('search-hit', ok && !!q);
+      m._el.classList.toggle('search-hit', ok && !!q && matchesQuery);
       if (ok) {
         shown++;
-        if (q) hits.push(m);
+        if (q && matchesQuery) hits.push(m);
       }
     });
     setShownCount(shown);
@@ -327,7 +356,13 @@ export default function PujoMap() {
     async function preloadPOIs() {
       const bbox = computeBBox(PANDALS);
       const bboxStr = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`;
-      const query = `[out:json][timeout:50];(node["amenity"="restaurant"](${bboxStr});node["amenity"="pharmacy"](${bboxStr}););out body;`;
+      const query = `[out:json][timeout:50];(
+        node["amenity"="restaurant"](${bboxStr});
+        node["amenity"="pharmacy"](${bboxStr});
+        node["railway"="station"](${bboxStr});
+        node["railway"="halt"](${bboxStr});
+        node["station"="subway"](${bboxStr});
+      );out body;`;
 
       try {
         const res = await fetch('https://overpass-api.de/api/interpreter', {
@@ -339,26 +374,33 @@ export default function PujoMap() {
 
         const restaurantFC = emptyFC();
         const pharmacyFC = emptyFC();
+        const stationFC = emptyFC();
         json.elements.forEach((el) => {
           if (typeof el.lat !== 'number' || typeof el.lon !== 'number') return;
+          const tags = el.tags || {};
           const f = toFeature(el);
-          if (el.tags && el.tags.amenity === 'restaurant') restaurantFC.features.push(f);
-          else if (el.tags && el.tags.amenity === 'pharmacy') pharmacyFC.features.push(f);
+          if (tags.amenity === 'restaurant') restaurantFC.features.push(f);
+          else if (tags.amenity === 'pharmacy') pharmacyFC.features.push(f);
+          else if (tags.railway === 'station' || tags.railway === 'halt' || tags.station === 'subway') {
+            stationFC.features.push(f);
+          }
         });
 
         // kept so the layers can be rebuilt after a theme swap re-styles the map
         restaurantDataRef.current = restaurantFC;
         pharmacyDataRef.current = pharmacyFC;
+        stationDataRef.current = stationFC;
         map.getSource('restaurants-src').setData(restaurantFC);
         map.getSource('pharmacies-src').setData(pharmacyFC);
+        map.getSource('stations-src').setData(stationFC);
 
         setPoiHint(
-          `${restaurantFC.features.length} restaurants · ${pharmacyFC.features.length} pharmacies loaded for the city — toggle to show.`
+          `${restaurantFC.features.length} restaurants · ${pharmacyFC.features.length} pharmacies · ${stationFC.features.length} stations/metros loaded for the city — toggle to show.`
         );
         setPoiHintErr(false);
         setPoiReady(true);
       } catch (err) {
-        setPoiHint('Could not load restaurants & pharmacies from OpenStreetMap right now.');
+        setPoiHint('Could not load restaurants, pharmacies & stations from OpenStreetMap right now.');
         setPoiHintErr(true);
       }
     }
@@ -369,8 +411,10 @@ export default function PujoMap() {
       addPOILayers(map, {
         restaurantData: restaurantDataRef.current,
         pharmacyData: pharmacyDataRef.current,
+        stationData: stationDataRef.current,
         restaurantsVisible: restaurantsRef.current,
         pharmaciesVisible: pharmaciesRef.current,
+        stationsVisible: stationsRef.current,
       });
       preloadPOIs();
     });
@@ -403,6 +447,14 @@ export default function PujoMap() {
       map.setLayoutProperty('pharmacies-layer', 'visibility', pharmacies ? 'visible' : 'none');
     }
   }, [pharmacies]);
+
+  useEffect(() => {
+    stationsRef.current = stations;
+    const map = mapRef.current;
+    if (map && map.getLayer('stations-layer')) {
+      map.setLayoutProperty('stations-layer', 'visibility', stations ? 'visible' : 'none');
+    }
+  }, [stations]);
 
   // ---------- theme: persist, paint the chrome, and re-skin the basemap ----------
   useEffect(() => {
@@ -438,8 +490,10 @@ export default function PujoMap() {
       addPOILayers(map, {
         restaurantData: restaurantDataRef.current,
         pharmacyData: pharmacyDataRef.current,
+        stationData: stationDataRef.current,
         restaurantsVisible: restaurantsRef.current,
         pharmaciesVisible: pharmaciesRef.current,
+        stationsVisible: stationsRef.current,
       });
     });
     map.once('idle', () => {
@@ -484,7 +538,6 @@ export default function PujoMap() {
       <header>
         <div className="header-inner">
           <div className="brand">
-            <span className="bn">পূজো</span>
             <h1>Pujo Yatra</h1>
             <span className="count" id="headerCount">{PANDALS.length} pandals</span>
           </div>
@@ -610,6 +663,19 @@ export default function PujoMap() {
           <span>Pharmacies</span>
           <div className={`switch${pharmacies ? ' on' : ''}`} id="pharmacyToggle" aria-hidden="true"></div>
         </div>
+        <div
+          className={`toggle-row${poiReady ? '' : ' disabled'}`}
+          id="stationRow"
+          role="switch"
+          aria-checked={stations}
+          aria-label="Show stations and metros"
+          tabIndex={poiReady ? 0 : -1}
+          onClick={() => setStations((v) => !v)}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setStations((v) => !v))}
+        >
+          <span>Stations / metros</span>
+          <div className={`switch${stations ? ' on' : ''}`} id="stationToggle" aria-hidden="true"></div>
+        </div>
         <div className={`poi-hint${poiHintErr ? ' err' : ''}`} id="poiHint">
           {poiHint}
         </div>
@@ -620,6 +686,7 @@ export default function PujoMap() {
           <div className="legend-row"><span className="swatch bon"></span> Bonedi (family) puja</div>
           <div className="legend-row"><span className="swatch res"></span> Restaurant</div>
           <div className="legend-row"><span className="swatch pha"></span> Pharmacy</div>
+          <div className="legend-row"><span className="swatch sta"></span> Station / metro</div>
           <div className="legend-row"><span className="swatch loc"></span> Your location</div>
         </div>
 
