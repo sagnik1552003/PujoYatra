@@ -1,4 +1,48 @@
+/* Ananda Neptouch 2 is a licensed font — drop the file at
+   public/fonts/AnandaNeptouch2.woff2 (or .ttf/.otf, adjusting the format()
+   below) and it's picked up automatically. Until then the title falls back
+   to Tiro Bangla, since the browser silently skips a 404'd @font-face. */
+@font-face{
+  font-family:'Ananda Neptouch 2';
+  src:url('/fonts/AnandaNeptouch2.woff2') format('woff2'),
+      url('/fonts/AnandaNeptouch2.otf') format('opentype'),
+      url('/fonts/AnandaNeptouch2.ttf') format('truetype');
+  font-display:swap;
+}
+
+/* Typing these as <color> lets the browser interpolate them directly, so a
+   single `transition` on :root (below) smoothly cross-fades every surface,
+   border and text color in the app when data-theme flips — no need to
+   remember a `transition` on each individual element that consumes them. */
+@property --bg{syntax:'<color>'; inherits:true; initial-value:#fdfbf6;}
+@property --panel{syntax:'<color>'; inherits:true; initial-value:rgba(255,253,248,0.78);}
+@property --panel-solid{syntax:'<color>'; inherits:true; initial-value:#fffcf6;}
+@property --ink{syntax:'<color>'; inherits:true; initial-value:#1c1712;}
+@property --ink-dim{syntax:'<color>'; inherits:true; initial-value:#6e6459;}
+@property --line{syntax:'<color>'; inherits:true; initial-value:rgba(28,23,18,0.13);}
+@property --line-strong{syntax:'<color>'; inherits:true; initial-value:rgba(28,23,18,0.22);}
+@property --ctrl-hover{syntax:'<color>'; inherits:true; initial-value:#f6efe0;}
+@property --glass-light{syntax:'<color>'; inherits:true; initial-value:rgba(255,253,248,0.55);}
+@property --glass-edge{syntax:'<color>'; inherits:true; initial-value:rgba(255,255,255,0.75);}
+@property --gold{syntax:'<color>'; inherits:true; initial-value:#e2a121;}
+@property --gold-soft{syntax:'<color>'; inherits:true; initial-value:#f6d98a;}
+@property --gold-ink{syntax:'<color>'; inherits:true; initial-value:#5c3d00;}
+@property --sepia{syntax:'<color>'; inherits:true; initial-value:#8a5a2c;}
+@property --sepia-soft{syntax:'<color>'; inherits:true; initial-value:rgba(232,211,184,1);}
+@property --vermilion{syntax:'<color>'; inherits:true; initial-value:#b8402c;}
+@property --vermilion-soft{syntax:'<color>'; inherits:true; initial-value:rgba(184,64,44,0.14);}
+
 :root{
+  transition:
+    --bg var(--dur-slow) var(--ease-out), --panel var(--dur-slow) var(--ease-out),
+    --panel-solid var(--dur-slow) var(--ease-out), --ink var(--dur-slow) var(--ease-out),
+    --ink-dim var(--dur-slow) var(--ease-out), --line var(--dur-slow) var(--ease-out),
+    --line-strong var(--dur-slow) var(--ease-out), --ctrl-hover var(--dur-slow) var(--ease-out),
+    --glass-light var(--dur-slow) var(--ease-out), --glass-edge var(--dur-slow) var(--ease-out),
+    --gold var(--dur-slow) var(--ease-out), --gold-soft var(--dur-slow) var(--ease-out),
+    --gold-ink var(--dur-slow) var(--ease-out), --sepia var(--dur-slow) var(--ease-out),
+    --sepia-soft var(--dur-slow) var(--ease-out), --vermilion var(--dur-slow) var(--ease-out),
+    --vermilion-soft var(--dur-slow) var(--ease-out);
   /* ---- surface & ink ---- */
   --bg:#fdfbf6;
   --panel:rgba(255,253,248,0.78);
@@ -7,6 +51,16 @@
   --ink-dim:#6e6459;
   --line:rgba(28,23,18,0.13);
   --line-strong:rgba(28,23,18,0.22);
+  --ctrl-hover:#f6efe0;
+
+  /* ---- glass: two material weights (Apple's "material weight encodes
+     hierarchy") — heavier `--panel` for structural surfaces (filter panel,
+     popups, stats), lighter+brighter `--glass-light` for the interactive
+     chips that float on top of them (buttons, search, select) ---- */
+  --glass-strong-blur:20px;
+  --glass-light:rgba(255,253,248,0.55);
+  --glass-light-blur:14px;
+  --glass-edge:rgba(255,255,255,0.75);
 
   /* ---- festive accents ---- */
   --gold:#e2a121;         /* marquee / big-ticket */
@@ -36,6 +90,33 @@
   --dur-slow:420ms;
 }
 
+/* ---- dark theme: a Pujo-night palette (deep maroon-brown, warm ivory ink) ---- */
+:root[data-theme="dark"]{
+  --bg:#181210;
+  --panel:rgba(36,26,21,0.74);
+  --panel-solid:#241a15;
+  --ink:#f3ece3;
+  --ink-dim:#b7a89a;
+  --line:rgba(255,247,235,0.13);
+  --line-strong:rgba(255,247,235,0.24);
+  --ctrl-hover:#33241c;
+
+  --glass-light:rgba(36,26,21,0.5);
+  --glass-edge:rgba(255,247,235,0.16);
+
+  --gold:#eab63a;
+  --gold-soft:#5c4522;
+  --gold-ink:#ffe6a3;
+  --sepia:#cf9d69;
+  --sepia-soft:rgba(138,90,44,0.35);
+  --vermilion:#e2694f;
+  --vermilion-soft:rgba(226,105,79,0.22);
+
+  --shadow-sm:0 2px 10px rgba(0,0,0,0.35);
+  --shadow-md:0 12px 32px rgba(0,0,0,0.45);
+  --shadow-lg:0 22px 52px rgba(0,0,0,0.55);
+}
+
 *{box-sizing:border-box;}
 html,body,#root{
   margin:0;padding:0;height:100%;
@@ -50,23 +131,30 @@ html,body,#root{
 .maplibregl-map{font-family:'Hind Siliguri',sans-serif;}
 
 .maplibregl-ctrl-attrib{
-  background:rgba(255,253,248,0.82) !important;
+  background:color-mix(in srgb, var(--panel-solid) 82%, transparent) !important;
   backdrop-filter:blur(6px);
   color:var(--ink-dim) !important;
   font-size:10.5px !important;
 }
 .maplibregl-ctrl-attrib a{color:var(--ink-dim) !important;}
 .maplibregl-ctrl-group{
-  background:var(--panel-solid) !important;
+  background:var(--glass-light) !important;
+  backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
   border:1px solid var(--line) !important;
+  border-top-color:var(--glass-edge) !important;
   border-radius:var(--r-sm) !important;
   box-shadow:var(--shadow-md) !important;
   overflow:hidden;
 }
 .maplibregl-ctrl-group button{transition:background var(--dur-fast) var(--ease-out);}
-.maplibregl-ctrl-group button:hover{background:#f6efe0 !important;}
+.maplibregl-ctrl-group button:hover{background:var(--ctrl-hover) !important;}
 .maplibregl-ctrl-group button:active{background:var(--gold-soft) !important;}
-.maplibregl-ctrl-icon{filter:none !important;}
+.maplibregl-ctrl-icon{filter:none !important; transition:filter var(--dur-slow) var(--ease-out);}
+/* the zoom/compass glyphs are baked as dark-gray SVG data-URIs — invisible
+   on a dark button without this, since they carry no color token of their
+   own to react to the theme. */
+:root[data-theme="dark"] .maplibregl-ctrl-icon{filter:invert(0.92) !important;}
 
 /* decorative alpona dot-border, evoking rangoli chalk lines */
 .alpona{
@@ -86,25 +174,29 @@ header{
 header::before{
   content:"";
   position:absolute; inset:0 0 -1px 0;
-  background:linear-gradient(180deg, var(--bg) 0%, rgba(253,251,246,0.85) 65%, rgba(253,251,246,0) 100%);
+  background:linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 65%, transparent 100%);
   backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 75%,transparent 100%);
   mask-image:linear-gradient(180deg,#000 0%,#000 75%,transparent 100%);
   z-index:-1;
 }
 .header-inner{
-  display:flex; align-items:baseline; justify-content:space-between; gap:24px;
+  display:flex; align-items:baseline; gap:12px;
   flex-wrap:wrap;
   pointer-events:auto;
 }
-.brand{display:flex; align-items:baseline; gap:11px;}
+/* `margin-right:auto` (not `justify-content:space-between`) so the brand
+   pins left and everything else — search bar, theme toggle — clusters as
+   one tight group at the right edge, instead of getting spread out with an
+   even gap between each item. */
+.brand{display:flex; align-items:baseline; gap:11px; margin-right:auto;}
 .brand h1{
-  font-family:'Tiro Bangla', serif;
+  font-family:'Ananda Neptouch 2', 'Tiro Bangla', serif;
   font-size:clamp(20px,2.2vw,27px); font-weight:400; letter-spacing:-0.01em;
   color:var(--ink); margin:0;
 }
 .brand .bn{
-  font-family:'Tiro Bangla', serif;
+  font-family:'Ananda Neptouch 2', 'Tiro Bangla', serif;
   font-size:19px; color:var(--vermilion); font-style:italic;
 }
 .brand .count{
@@ -112,13 +204,42 @@ header::before{
   font-size:11px; color:var(--ink-dim);
   letter-spacing:0.08em; margin-left:2px;
 }
+/* ---------- theme toggle (always visible) ---------- */
+.theme-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:38px; height:38px; flex-shrink:0;
+  background:var(--glass-light);
+  backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
+  border-radius:var(--r-sm);
+  box-shadow:var(--shadow-sm);
+  cursor:pointer;
+  transition:transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.theme-btn:hover{background:var(--ctrl-hover);}
+.theme-btn:active{transform:scale(0.93);}
+.theme-btn:focus-visible{outline:2px solid var(--vermilion); outline-offset:2px;}
+.theme-icon{position:relative; width:16px; height:16px; display:block; color:var(--ink);}
+.theme-icon svg{
+  position:absolute; inset:0;
+  transition:opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+.theme-icon .icon-moon{opacity:0; transform:scale(0.5) rotate(-45deg);}
+:root[data-theme="dark"] .theme-icon .icon-sun{opacity:0; transform:scale(0.5) rotate(45deg);}
+:root[data-theme="dark"] .theme-icon .icon-moon{opacity:1; transform:scale(1) rotate(0deg);}
+
 /* ---------- mobile filter-sheet toggle (hidden on desktop) ---------- */
 .menu-btn{
   display:none;
   width:38px; height:38px; flex-shrink:0;
   align-items:center; justify-content:center;
-  background:var(--panel-solid);
+  background:var(--glass-light);
+  backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
   border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
   border-radius:var(--r-sm);
   box-shadow:var(--shadow-sm);
   cursor:pointer;
@@ -143,6 +264,8 @@ header::before{
 .scrim{
   position:absolute; inset:0; z-index:895;
   background:rgba(28,20,10,0.35);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
   opacity:0; pointer-events:none;
   transition:opacity var(--dur-base) var(--ease-out);
 }
@@ -163,8 +286,11 @@ header::before{
 }
 #search{
   width:100%;
-  background:var(--panel-solid);
+  background:var(--glass-light);
+  backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
   border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
   color:var(--ink);
   padding:10px 14px 10px 36px;
   border-radius:var(--r-md);
@@ -179,26 +305,20 @@ header::before{
   box-shadow:0 0 0 3px var(--vermilion-soft), var(--shadow-sm);
 }
 #search::placeholder{color:var(--ink-dim);}
-.search-wrap::before{
-  content:"";
+.search-icon{
   position:absolute; left:12px; top:50%; transform:translateY(-50%);
-  width:14px; height:14px;
-  border:1.5px solid var(--ink-dim);
-  border-radius:50%;
-  transition:border-color var(--dur-base) var(--ease-out);
+  color:var(--ink-dim);
+  pointer-events:none;
+  transition:color var(--dur-base) var(--ease-out);
 }
-.search-wrap::after{
-  content:"";
-  position:absolute; left:22px; top:63%;
-  width:6px; height:1.5px;
-  background:var(--ink-dim);
-  transform:rotate(45deg);
-}
-.search-wrap:focus-within::before{border-color:var(--vermilion);}
+.search-wrap:focus-within .search-icon{color:var(--vermilion);}
 .search-feedback{
   position:absolute; top:calc(100% + 6px); left:0; right:0;
-  background:var(--panel-solid);
+  background:var(--glass-light);
+  backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
   border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
   color:var(--vermilion);
   font-size:12px; line-height:1.4;
   padding:0 12px; border-radius:var(--r-sm);
@@ -213,10 +333,10 @@ header::before{
 .panel{
   position:absolute; top:96px; left:24px; z-index:900;
   background:var(--panel);
-  backdrop-filter:blur(18px) saturate(160%);
-  -webkit-backdrop-filter:blur(18px) saturate(160%);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
   border:1px solid var(--line);
-  border-top-color:rgba(255,255,255,0.65);
+  border-top-color:var(--glass-edge);
   border-radius:var(--r-lg);
   padding:16px 16px 14px;
   width:222px;
@@ -235,9 +355,12 @@ header::before{
 .panel h2::before{content:"";width:10px;height:1px;background:var(--gold);display:inline-block;}
 select{
   width:100%;
-  background:var(--panel-solid);
+  background-color:var(--glass-light);
+  backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
   color:var(--ink);
   border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
   padding:8px 10px;
   border-radius:var(--r-sm);
   font-family:'Hind Siliguri',sans-serif;
@@ -293,13 +416,13 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
 .legend{margin-top:14px; padding-top:12px; border-top:1px solid var(--line);}
 .legend-row{display:flex; align-items:center; gap:9px; font-size:12px; color:var(--ink-dim); margin-bottom:7px;}
 .legend-row:last-child{margin-bottom:0;}
-.swatch{width:11px; height:11px; flex-shrink:0;}
-.swatch.reg{background:var(--ink); clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);}
-.swatch.mar{background:var(--gold); clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); width:14px;height:14px;}
-.swatch.bon{background:#fff; border:1.5px solid var(--sepia); clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);}
-.swatch.res{background:var(--gold); border:1.5px solid var(--ink); border-radius:50%;}
-.swatch.pha{background:var(--ink); border:1.5px solid #fff; box-shadow:0 0 0 1px var(--ink); border-radius:50%;}
-.swatch.loc{background:var(--vermilion); border-radius:50%; border:2px solid var(--gold);}
+.swatch{width:11px; height:11px; flex-shrink:0; border-radius:50%;}
+.swatch.reg{background:var(--panel-solid); border:2px solid var(--ink);}
+.swatch.mar{background:var(--panel-solid); border:2px solid var(--gold); width:13px;height:13px;}
+.swatch.bon{background:var(--panel-solid); border:2px solid var(--sepia);}
+.swatch.res{background:var(--gold); border:1.5px solid var(--ink);}
+.swatch.pha{background:var(--ink); border:1.5px solid #fff; box-shadow:0 0 0 1px var(--ink);}
+.swatch.loc{background:var(--vermilion); border:2px solid var(--gold);}
 
 .reset-btn{
   margin-top:14px; width:100%;
@@ -312,38 +435,51 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
 .reset-btn:active{transform:scale(0.97);}
 .reset-btn:focus-visible{outline:2px solid var(--vermilion); outline-offset:2px;}
 
-/* ---------- markers ---------- */
-.pandal-marker{
-  width:16px; height:16px;
-  background:var(--ink);
-  clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-  border:1px solid #fff;
-  filter:drop-shadow(0 0 0 1.5px rgba(28,23,18,0.25));
+/* ---------- markers: the badge artwork itself, as a round marker ----------
+   Drop the artwork at public/images/pandal-marker.png and it fills the
+   circle below automatically; until then the circle just shows as a plain
+   dot, so nothing breaks in the meantime. */
+.pandal-pin{
+  /* No `position` or `transform` here: MapLibre applies `.maplibregl-marker`
+     directly to this element (not a wrapper) for BOTH — position:absolute
+     for layout, and an inline `transform` for placement on every frame.
+     Redeclaring either from a stylesheet either loses to source order
+     (position) or is flatly overridden by the inline style (transform), so
+     all our own sizing lives on .pin-body one level down instead. */
+  width:26px; height:26px;
   cursor:pointer;
-  transition:transform var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out);
+  transition:filter var(--dur-base) var(--ease-out);
 }
-.pandal-marker:hover{transform:scale(1.35) translateY(-1px);}
-.pandal-marker.marquee{
-  width:20px; height:20px;
-  background:var(--gold);
-  filter:drop-shadow(0 0 5px rgba(226,161,33,0.65));
+.pin-body{
+  position:relative; width:100%; height:100%;
+  transform-origin:center;
+  transition:transform var(--dur-base) var(--ease-out);
 }
-.pandal-marker.marquee:hover{filter:drop-shadow(0 0 8px rgba(226,161,33,0.85));}
-.pandal-marker.bonedi{
-  background:#fff;
-  border:2px solid var(--sepia);
+.pandal-pin:hover .pin-body{transform:scale(1.15);}
+.pin-photo{
+  position:absolute; inset:0;
+  border-radius:50%;
+  /* the artwork is a solid square (no transparency), so `cover` fills the
+     marker edge-to-edge; `--panel-solid` only ever shows through if the
+     file is missing. */
+  background:var(--panel-solid) url('/images/pandal-marker.png') center/cover no-repeat;
+  border:2px solid var(--ink);
+  box-shadow:var(--shadow-sm);
+  transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
-.pandal-marker.bonedi.marquee{
-  background:var(--gold-soft);
-  border:2px solid var(--sepia);
-}
-.pandal-marker.hidden{display:none;}
-.pandal-marker.search-hit{
-  transform:scale(1.35);
+.pandal-pin.marquee .pin-body{transform:scale(1.18);}
+.pandal-pin.marquee:hover .pin-body{transform:scale(1.32);}
+.pandal-pin.marquee .pin-photo{border-color:var(--gold); border-width:2.5px;}
+.pandal-pin.marquee{filter:drop-shadow(0 1px 6px rgba(226,161,33,0.6));}
+.pandal-pin.bonedi .pin-photo{border-color:var(--sepia); border-width:2.5px;}
+.pandal-pin.bonedi.marquee .pin-photo{border-color:var(--sepia); outline:2px solid var(--gold); outline-offset:1px;}
+.pandal-pin.hidden{display:none;}
+.pandal-pin.search-hit{
   z-index:5;
   animation:search-pulse 1.4s var(--ease-in-out) infinite;
 }
-.pandal-marker.search-hit:hover{transform:scale(1.5) translateY(-1px);}
+.pandal-pin.search-hit .pin-body{transform:scale(1.3);}
+.pandal-pin.search-hit:hover .pin-body{transform:scale(1.42);}
 @keyframes search-pulse{
   0%,100%{filter:drop-shadow(0 0 4px rgba(184,64,44,0.55));}
   50%{filter:drop-shadow(0 0 10px rgba(184,64,44,0.9));}
@@ -367,10 +503,13 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
 
 /* ---------- popups ---------- */
 .maplibregl-popup-content{
-  background:var(--panel-solid) !important;
+  background:var(--panel) !important;
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
   color:var(--ink);
   border-radius:var(--r-md) !important;
   border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
   box-shadow:var(--shadow-lg);
   padding:14px 16px !important;
   font-family:'Hind Siliguri',sans-serif;
@@ -415,10 +554,11 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
   font-family:'JetBrains Mono',monospace; font-size:11px;
   color:var(--ink-dim); letter-spacing:0.04em;
   background:var(--panel);
-  backdrop-filter:blur(14px) saturate(160%);
-  -webkit-backdrop-filter:blur(14px) saturate(160%);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
   padding:8px 12px; border-radius:var(--r-sm);
   border:1px solid var(--line);
+  border-top-color:var(--glass-edge);
   box-shadow:var(--shadow-md);
   max-width:70vw;
   animation:rise-in var(--dur-slow) var(--ease-out) 160ms both;
@@ -433,15 +573,21 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
   to{opacity:1; transform:translateY(0);}
 }
 @keyframes rise-in{
-  from{opacity:0; transform:translateY(10px) scale(0.98);}
-  to{opacity:1; transform:translateY(0) scale(1);}
+  from{opacity:0; transform:translateY(10px) scale(0.98); filter:blur(6px);}
+  to{opacity:1; transform:translateY(0) scale(1); filter:blur(0);}
 }
 
 @media (max-width:640px){
   header{padding:12px 14px 18px;}
   .brand h1{font-size:19px;}
   .menu-btn{display:inline-flex;}
-  .search-wrap{flex-basis:100%;}
+  /* on desktop, source order alone puts the theme button after the search
+     bar; on mobile the search bar wraps to its own full-width row, so pull
+     both icon buttons back up onto the brand's row via `order` instead of
+     letting them get shoved down with it. */
+  .theme-btn{order:2;}
+  .menu-btn{order:3;}
+  .search-wrap{order:4; flex-basis:100%;}
 
   /* the filter panel becomes a bottom sheet, off-screen until opened,
      so the map fills the whole viewport by default */
@@ -474,13 +620,20 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
 }
 
 @media (prefers-reduced-transparency: reduce){
-  .panel,.stats,header::before,.maplibregl-ctrl-attrib{backdrop-filter:none !important; -webkit-backdrop-filter:none !important;}
-  .panel{background:var(--panel-solid);}
-  .stats{background:var(--panel-solid);}
+  .panel,.stats,header::before,.maplibregl-ctrl-attrib,
+  .maplibregl-ctrl-group,.theme-btn,.menu-btn,#search,.search-feedback,
+  select,.maplibregl-popup-content,.scrim{
+    backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  }
+  .panel,.stats,.maplibregl-popup-content{background:var(--panel-solid) !important;}
+  .maplibregl-ctrl-group,.theme-btn,.menu-btn,#search,.search-feedback{background:var(--panel-solid);}
+  select{background-color:var(--panel-solid);}
+  .scrim{background:rgba(28,20,10,0.55);}
 }
 
 @media (prefers-contrast: more){
   :root{--line:rgba(28,23,18,0.45); --line-strong:rgba(28,23,18,0.7); --ink-dim:#443c33;}
+  :root[data-theme="dark"]{--line:rgba(255,247,235,0.4); --line-strong:rgba(255,247,235,0.6); --ink-dim:#d8cabb;}
   .panel,.stats{background:var(--panel-solid); border-width:1.5px;}
 }
 
@@ -488,6 +641,6 @@ select:focus-visible{border-color:var(--vermilion); box-shadow:0 0 0 3px var(--v
   *{transition-duration:0.001ms !important; animation-duration:0.001ms !important; animation-iteration-count:1 !important;}
   header,.panel,.stats{animation:none !important;}
   .user-location .pulse{animation:none; display:none;}
-  .pandal-marker:hover{transform:none;}
-  .pandal-marker.search-hit{animation:none; filter:drop-shadow(0 0 6px rgba(184,64,44,0.8));}
+  .pandal-pin:hover .pin-body{transform:none;}
+  .pandal-pin.search-hit{animation:none; filter:drop-shadow(0 0 6px rgba(184,64,44,0.8));}
 }

@@ -38,6 +38,72 @@ function emptyFC() {
   return { type: 'FeatureCollection', features: [] };
 }
 
+const MAP_STYLES = {
+  light: 'https://tiles.openfreemap.org/styles/positron',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+};
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem('pujo-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    /* localStorage unavailable (private mode etc.) — fall through */
+  }
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
+// (Re-)adds the restaurant/pharmacy sources & layers. Called on the initial
+// load and again after every theme swap, since setStyle() wipes them.
+function addPOILayers(map, { restaurantData, pharmacyData, restaurantsVisible, pharmaciesVisible }) {
+  map.addSource('restaurants-src', { type: 'geojson', data: restaurantData });
+  map.addSource('pharmacies-src', { type: 'geojson', data: pharmacyData });
+
+  map.addLayer({
+    id: 'restaurants-layer',
+    type: 'circle',
+    source: 'restaurants-src',
+    layout: { visibility: restaurantsVisible ? 'visible' : 'none' },
+    paint: {
+      'circle-radius': 5,
+      'circle-color': '#f0b429',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#111111',
+    },
+  });
+  map.addLayer({
+    id: 'pharmacies-layer',
+    type: 'circle',
+    source: 'pharmacies-src',
+    layout: { visibility: pharmaciesVisible ? 'visible' : 'none' },
+    paint: {
+      'circle-radius': 5,
+      'circle-color': '#111111',
+      'circle-stroke-width': 1.5,
+      'circle-stroke-color': '#ffffff',
+    },
+  });
+}
+
+// Delegated layer events survive setStyle() as long as a layer with the same
+// id exists again, so these only need to be bound once, ever.
+function bindPOIEvents(map) {
+  ['restaurants-layer', 'pharmacies-layer'].forEach((id) => {
+    map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
+    map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
+    map.on('click', id, (e) => {
+      const f = e.features[0];
+      const isRestaurant = id === 'restaurants-layer';
+      new maplibregl.Popup({ offset: 10, maxWidth: '200px' })
+        .setLngLat(f.geometry.coordinates)
+        .setHTML(poiPopupHtml(f.properties.name, isRestaurant))
+        .addTo(map);
+    });
+  });
+}
+
 function toFeature(el) {
   return {
     type: 'Feature',
@@ -62,7 +128,12 @@ class LocateControl {
     btn.style.display = 'flex';
     btn.style.alignItems = 'center';
     btn.style.justifyContent = 'center';
-    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2">
+    // `currentColor` + `color: var(--ink)` (rather than a hardcoded stroke)
+    // so the icon actually flips with the theme instead of going invisible
+    // on a dark button.
+    btn.style.color = 'var(--ink)';
+    btn.style.transition = 'color var(--dur-base) var(--ease-out)';
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="12" cy="12" r="3"/>
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
     </svg>`;
@@ -98,12 +169,18 @@ export default function PujoMap() {
   const [poiStatus, setPoiStatus] = useState('');
   const [searchMessage, setSearchMessage] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(getInitialTheme);
 
   const searchTimerRef = useRef(null);
   const activePopupRef = useRef(null);
   const popupHoverTimerRef = useRef(null);
   const lastPopupCloseRef = useRef(0);
   const supportsHoverRef = useRef(false);
+  const isFirstThemeRunRef = useRef(true);
+  const restaurantDataRef = useRef(emptyFC());
+  const pharmacyDataRef = useRef(emptyFC());
+  const restaurantsRef = useRef(false);
+  const pharmaciesRef = useRef(false);
 
   // ---------- apply filters to markers ----------
   const applyFilters = (filterState) => {
@@ -153,7 +230,7 @@ export default function PujoMap() {
   useEffect(() => {
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: 'https://tiles.openfreemap.org/styles/positron',
+      style: MAP_STYLES[theme],
       center: [88.365, 22.565],
       zoom: 12,
       minZoom: 10,
@@ -164,6 +241,7 @@ export default function PujoMap() {
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.addControl(new LocateControl(() => locateUser()), 'bottom-right');
+    bindPOIEvents(map);
 
     function locateUser() {
       if (!navigator.geolocation) {
@@ -200,13 +278,14 @@ export default function PujoMap() {
 
       PANDALS.forEach((p) => {
         const el = document.createElement('div');
-        let cls = 'pandal-marker';
+        let cls = 'pandal-pin';
         if (p.m) cls += ' marquee';
         if (p.b) cls += ' bonedi';
         el.className = cls;
+        el.innerHTML = '<div class="pin-body"><span class="pin-photo"></span></div>';
 
         const popup = new maplibregl.Popup({
-          offset: 14,
+          offset: 16,
           maxWidth: window.innerWidth < 480 ? '78vw' : '240px',
           closeButton: !supportsHoverRef.current,
         }).setHTML(popupHtml(p));
@@ -245,49 +324,6 @@ export default function PujoMap() {
       });
     }
 
-    function initPOILayers() {
-      map.addSource('restaurants-src', { type: 'geojson', data: emptyFC() });
-      map.addSource('pharmacies-src', { type: 'geojson', data: emptyFC() });
-
-      map.addLayer({
-        id: 'restaurants-layer',
-        type: 'circle',
-        source: 'restaurants-src',
-        layout: { visibility: 'none' },
-        paint: {
-          'circle-radius': 5,
-          'circle-color': '#f0b429',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#111111',
-        },
-      });
-      map.addLayer({
-        id: 'pharmacies-layer',
-        type: 'circle',
-        source: 'pharmacies-src',
-        layout: { visibility: 'none' },
-        paint: {
-          'circle-radius': 5,
-          'circle-color': '#111111',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#ffffff',
-        },
-      });
-
-      ['restaurants-layer', 'pharmacies-layer'].forEach((id) => {
-        map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
-        map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
-        map.on('click', id, (e) => {
-          const f = e.features[0];
-          const isRestaurant = id === 'restaurants-layer';
-          new maplibregl.Popup({ offset: 10, maxWidth: '200px' })
-            .setLngLat(f.geometry.coordinates)
-            .setHTML(poiPopupHtml(f.properties.name, isRestaurant))
-            .addTo(map);
-        });
-      });
-    }
-
     async function preloadPOIs() {
       const bbox = computeBBox(PANDALS);
       const bboxStr = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`;
@@ -310,6 +346,9 @@ export default function PujoMap() {
           else if (el.tags && el.tags.amenity === 'pharmacy') pharmacyFC.features.push(f);
         });
 
+        // kept so the layers can be rebuilt after a theme swap re-styles the map
+        restaurantDataRef.current = restaurantFC;
+        pharmacyDataRef.current = pharmacyFC;
         map.getSource('restaurants-src').setData(restaurantFC);
         map.getSource('pharmacies-src').setData(pharmacyFC);
 
@@ -327,7 +366,12 @@ export default function PujoMap() {
     map.on('load', () => {
       buildMarkers();
       applyFilters({ area: '', marquee: false, bonedi: false, q: '' });
-      initPOILayers();
+      addPOILayers(map, {
+        restaurantData: restaurantDataRef.current,
+        pharmacyData: pharmacyDataRef.current,
+        restaurantsVisible: restaurantsRef.current,
+        pharmaciesVisible: pharmaciesRef.current,
+      });
       preloadPOIs();
     });
 
@@ -345,6 +389,7 @@ export default function PujoMap() {
 
   // ---------- toggle POI layers ----------
   useEffect(() => {
+    restaurantsRef.current = restaurants;
     const map = mapRef.current;
     if (map && map.getLayer('restaurants-layer')) {
       map.setLayoutProperty('restaurants-layer', 'visibility', restaurants ? 'visible' : 'none');
@@ -352,11 +397,55 @@ export default function PujoMap() {
   }, [restaurants]);
 
   useEffect(() => {
+    pharmaciesRef.current = pharmacies;
     const map = mapRef.current;
     if (map && map.getLayer('pharmacies-layer')) {
       map.setLayoutProperty('pharmacies-layer', 'visibility', pharmacies ? 'visible' : 'none');
     }
   }, [pharmacies]);
+
+  // ---------- theme: persist, paint the chrome, and re-skin the basemap ----------
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('pujo-theme', theme);
+    } catch {
+      /* localStorage unavailable — theme still applies for this session */
+    }
+
+    const map = mapRef.current;
+    if (!map) return;
+    if (isFirstThemeRunRef.current) {
+      // the map was already constructed with this theme's style — skip the
+      // reload that would otherwise happen on mount.
+      isFirstThemeRunRef.current = false;
+      return;
+    }
+
+    // setStyle() swaps every tile in one hard cut. Dip the map's opacity
+    // first and bring it back once the new style has actually rendered, so
+    // the swap reads as a soft cross-fade instead of a flash.
+    const mapEl = mapContainerRef.current;
+    const reduceMotion =
+      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (mapEl && !reduceMotion) {
+      mapEl.style.transition = 'opacity 220ms ease';
+      mapEl.style.opacity = '0.35';
+    }
+
+    map.setStyle(MAP_STYLES[theme]);
+    map.once('style.load', () => {
+      addPOILayers(map, {
+        restaurantData: restaurantDataRef.current,
+        pharmacyData: pharmacyDataRef.current,
+        restaurantsVisible: restaurantsRef.current,
+        pharmaciesVisible: pharmaciesRef.current,
+      });
+    });
+    map.once('idle', () => {
+      if (mapEl) mapEl.style.opacity = '1';
+    });
+  }, [theme]);
 
   // ---------- mobile filter sheet: close on Escape ----------
   useEffect(() => {
@@ -414,6 +503,10 @@ export default function PujoMap() {
             </span>
           </button>
           <div className="search-wrap">
+            <svg className="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M20 20l-4.3-4.3" strokeLinecap="round" />
+            </svg>
             <input
               id="search"
               type="text"
@@ -426,6 +519,22 @@ export default function PujoMap() {
               {searchMessage}
             </div>
           </div>
+          <button
+            type="button"
+            className="theme-btn"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          >
+            <span className="theme-icon" aria-hidden="true">
+              <svg className="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              </svg>
+              <svg className="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+              </svg>
+            </span>
+          </button>
         </div>
         <div className="alpona alpona-header"></div>
       </header>
