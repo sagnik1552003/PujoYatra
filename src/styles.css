@@ -526,9 +526,9 @@ select option{
 @keyframes suggest-spin{to{transform:rotate(360deg);}}
 
 /* ---------- markers: the badge artwork itself, as a round marker ----------
-   Drop the artwork at public/images/pandal-marker.png and it fills the
-   circle below automatically; until then the circle just shows as a plain
-   dot, so nothing breaks in the meantime. */
+   public/images/pandal-marker.png fills the circle below by default;
+   plain Sarbojanin pins (no .marquee, no .bonedi) get the dedicated
+   pandal-marker(black).png instead, via the more specific rule below. */
 .pandal-pin{
   /* No `position` or `transform` here: MapLibre applies `.maplibregl-marker`
      directly to this element (not a wrapper) for BOTH — position:absolute
@@ -556,6 +556,11 @@ select option{
   border:2px solid var(--ink);
   box-shadow:var(--shadow-sm);
   transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+/* plain Sarbojanin pins (no marquee/bonedi modifier) use the black-bg
+   variant of the artwork instead of the default maroon one */
+.pandal-pin:not(.marquee):not(.bonedi) .pin-photo{
+  background-image:url('/images/pandal-marker(black).png');
 }
 .pandal-pin.marquee .pin-body{transform:scale(1.18);}
 .pandal-pin.marquee:hover .pin-body{transform:scale(1.32);}
