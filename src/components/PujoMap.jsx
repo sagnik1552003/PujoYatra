@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
+import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
+import { useRoute } from '../context/RouteContext.jsx';
 
 // Bounding box of the pandal dataset, excluding the one far-flung outlier
 // (Phulia, tagged "Rest of Bengal"), padded a bit — this is the region
@@ -17,15 +20,19 @@ function computeBBox(pandals) {
   };
 }
 
-function popupHtml(p) {
+function popupHtml(p, inRoute) {
   let badges = '';
   if (p.m) badges += `<span class="badge marquee">Marquee</span>`;
   if (p.b) badges += `<span class="badge bonedi">Bonedi</span>`;
   if (!p.m && !p.b) badges += `<span class="badge">Sarbojanin</span>`;
   badges += `<span class="badge">${p.ar}</span>`;
+  const routeAction = inRoute
+    ? `<span class="pp-in-route">✓ In your route</span>`
+    : `<button type="button" class="pp-add-route">+ Add to Route</button>`;
   return `<div class="pp-name">${p.n}</div>
           <div class="pp-addr">${p.a}</div>
-          <div class="pp-badges">${badges}</div>`;
+          <div class="pp-badges">${badges}</div>
+          <div class="pp-actions">${routeAction}</div>`;
 }
 
 const POI_LABELS = { restaurant: 'Restaurant', pharmacy: 'Pharmacy', station: 'Station / Metro' };
@@ -39,23 +46,6 @@ function poiPopupHtml(name, kind) {
 
 function emptyFC() {
   return { type: 'FeatureCollection', features: [] };
-}
-
-const MAP_STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-};
-
-function getInitialTheme() {
-  try {
-    const saved = localStorage.getItem('pujo-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    /* localStorage unavailable (private mode etc.) — fall through */
-  }
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
 }
 
 // Desktop keeps the panel open by default (matching the old always-visible
@@ -189,6 +179,15 @@ export default function PujoMap() {
   const mapRef = useRef(null);
   const markerObjsRef = useRef([]);
   const userLocationMarkerRef = useRef(null);
+
+  const { stops, addPandalStop } = useRoute();
+  // Popups are built once (on map load) but can be reopened at any later
+  // time, so their "already in route?" check needs to read live state —
+  // a ref, not the `stops` array closed over back when the popup was made.
+  const stopsRef = useRef(stops);
+  useEffect(() => {
+    stopsRef.current = stops;
+  }, [stops]);
 
   const areas = useMemo(() => [...new Set(PANDALS.map((p) => p.ar))].sort(), []);
 
@@ -334,7 +333,7 @@ export default function PujoMap() {
         typeof window !== 'undefined' &&
         window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-      PANDALS.forEach((p) => {
+      PANDALS.forEach((p, idx) => {
         const el = document.createElement('div');
         let cls = 'pandal-pin';
         if (p.m) cls += ' marquee';
@@ -342,11 +341,63 @@ export default function PujoMap() {
         el.className = cls;
         el.innerHTML = '<div class="pin-body"><span class="pin-photo"></span></div>';
 
+        const isInRoute = () => stopsRef.current.some((s) => s.type === 'pandal' && s.pandalIndex === idx);
+        let lastInRoute = isInRoute();
+
         const popup = new maplibregl.Popup({
           offset: 16,
           maxWidth: window.innerWidth < 480 ? '78vw' : '240px',
           closeButton: !supportsHoverRef.current,
-        }).setHTML(popupHtml(p));
+        }).setHTML(popupHtml(p, lastInRoute));
+
+        const wireAddButton = () => {
+          const btn = popup.getElement()?.querySelector('.pp-add-route');
+          if (btn) {
+            btn.onclick = () => {
+              addPandalStop(idx);
+              lastInRoute = true;
+              popup.setHTML(popupHtml(p, true));
+              wireAddButton(); // content just got swapped — re-attach isn't
+              // needed once "in route" (no button left), but keeps this
+              // correct if that ever changes.
+            };
+          }
+        };
+        wireAddButton();
+
+        // Now that the popup holds a real button, the mouse has to travel
+        // from the marker up into the popup to click it — crossing empty
+        // space along the way. A bare mouseleave-closes-immediately would
+        // close the popup mid-journey, before the click ever lands. Give it
+        // a brief grace period, and cancel it if the pointer lands on the
+        // popup itself instead of the map. (Only relevant on hover-capable
+        // devices — touch uses the marker's own click-to-toggle popup.)
+        let closeTimer;
+        let popupHoverWired = false;
+
+        // Re-render the popup's content at open time — but only when route
+        // membership actually changed since it was built (e.g. added from
+        // the route page's search) — otherwise this needlessly swaps out the
+        // DOM node under whatever the user is about to click. Also where the
+        // popup's own hover-grace listeners get attached, exactly once ever
+        // (its container element is reused across opens, so wiring these on
+        // every open would pile up duplicate listeners).
+        popup.on('open', () => {
+          const now = isInRoute();
+          if (now !== lastInRoute) {
+            lastInRoute = now;
+            popup.setHTML(popupHtml(p, now));
+          }
+          wireAddButton();
+          if (supportsHoverRef.current && !popupHoverWired) {
+            const popupEl = popup.getElement();
+            if (popupEl) {
+              popupHoverWired = true;
+              popupEl.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+              popupEl.addEventListener('mouseleave', scheduleClose);
+            }
+          }
+        });
 
         const marker = new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
 
@@ -354,9 +405,20 @@ export default function PujoMap() {
         marker._el = el;
         markerObjsRef.current.push(marker);
 
+        function scheduleClose() {
+          clearTimeout(popupHoverTimerRef.current);
+          clearTimeout(closeTimer);
+          closeTimer = setTimeout(() => {
+            popup.remove();
+            if (activePopupRef.current === popup) activePopupRef.current = null;
+            lastPopupCloseRef.current = Date.now();
+          }, 200);
+        }
+
         if (supportsHoverRef.current) {
           const openPopup = () => {
             clearTimeout(popupHoverTimerRef.current);
+            clearTimeout(closeTimer);
             if (activePopupRef.current && activePopupRef.current !== popup) {
               activePopupRef.current.remove();
             }
@@ -368,14 +430,8 @@ export default function PujoMap() {
               activePopupRef.current = popup;
             }, delay);
           };
-          const closePopup = () => {
-            clearTimeout(popupHoverTimerRef.current);
-            popup.remove();
-            if (activePopupRef.current === popup) activePopupRef.current = null;
-            lastPopupCloseRef.current = Date.now();
-          };
           el.addEventListener('mouseenter', openPopup);
-          el.addEventListener('mouseleave', closePopup);
+          el.addEventListener('mouseleave', scheduleClose);
         } else {
           marker.setPopup(popup);
         }
@@ -720,6 +776,14 @@ export default function PujoMap() {
               {searchMessage}
             </div>
           </div>
+          <Link to="/route" className="theme-btn route-nav-btn" aria-label="Open route planner">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="6" cy="19" r="2.3" />
+              <circle cx="18" cy="5" r="2.3" />
+              <path d="M6 16.7V13a4 4 0 0 1 4-4h4a4 4 0 0 0 4-4" strokeLinecap="round" />
+            </svg>
+            {stops.length > 0 && <span className="route-nav-badge">{stops.length}</span>}
+          </Link>
           <button
             type="button"
             className="theme-btn"

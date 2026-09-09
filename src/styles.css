@@ -805,6 +805,318 @@ select option{
 }
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 
+/* ---------- route nav button (in the main map's header) ---------- */
+.route-nav-btn{position:relative; color:var(--ink); text-decoration:none;}
+.route-nav-badge{
+  position:absolute; top:-5px; right:-5px;
+  min-width:16px; height:16px; padding:0 4px;
+  background:var(--gold); color:var(--ink);
+  border-radius:999px; border:1.5px solid var(--panel-solid);
+  font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; line-height:1;
+}
+
+/* ---------- "Add to Route" inside the existing pandal popup ---------- */
+.pp-actions{margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+.pp-add-route{
+  width:100%; background:var(--ink); color:var(--panel-solid); border:none;
+  padding:7px 10px; border-radius:var(--r-sm); font-size:12px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.pp-add-route:hover{background:var(--vermilion);}
+.pp-add-route:active{transform:scale(0.97);}
+.pp-in-route{
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  font-size:11.5px; color:var(--gold-ink); font-family:'JetBrains Mono',monospace;
+  background:var(--gold-soft); border:1px solid var(--gold); border-radius:var(--r-sm);
+  padding:6px 10px;
+}
+
+/* ---------- route pins: a proper pin (not the round pandal badge), black
+   body / white ring / yellow number roundel — same family, new silhouette so
+   a route stop reads as clearly different from a pandal on the map. The
+   number sits in its own `.route-pin-badge` slot so a location photo can
+   later replace the number text there without touching the pin shape. ---- */
+.route-pin{width:32px; height:40px; cursor:pointer;}
+.route-pin-body{
+  position:relative; width:100%; height:100%;
+  transform-origin:bottom center;
+  transition:transform var(--dur-base) var(--ease-out);
+}
+.route-pin:hover .route-pin-body{transform:scale(1.1);}
+.route-pin-tail{
+  position:absolute; left:4px; top:11px; width:24px; height:24px;
+  background:var(--ink);
+  border:2px solid #fff;
+  border-radius:50% 50% 50% 0;
+  transform:rotate(-45deg);
+  box-shadow:var(--shadow-md);
+}
+.route-pin-badge{
+  position:absolute; left:7px; top:10px; width:18px; height:18px;
+  border-radius:50%;
+  background:var(--gold);
+  border:1.5px solid var(--ink);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+.route-pin-number{
+  font-family:'JetBrains Mono',monospace; font-weight:700; font-size:10px;
+  color:var(--ink); line-height:1;
+}
+.route-pin-image{width:100%; height:100%; object-fit:cover; display:block;}
+/* custom (non-pandal) stops keep the same pin, tinted with the same
+   vermilion the app already uses for user-added content (suggest-a-pandal's
+   draft pin) — same marker system, clearly a different kind of stop. */
+.route-pin.custom .route-pin-tail{border-color:var(--vermilion);}
+.route-pin.custom .route-pin-badge{background:var(--panel-solid); border-color:var(--vermilion);}
+.route-pin.custom .route-pin-number{color:var(--vermilion);}
+
+/* the plain pandal dots reused on the route page's own map */
+.pandal-pin.route-page-pandal{opacity:0.85;}
+.pandal-pin.route-page-pandal.in-route{opacity:1;}
+.pandal-pin.route-page-pandal.in-route .pin-photo{outline:2px solid var(--gold); outline-offset:1.5px;}
+
+/* ---------- route planner page ---------- */
+.route-page{position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg);}
+.route-topbar{
+  display:flex; align-items:center; gap:16px; flex-shrink:0;
+  padding:14px 20px; border-bottom:1px solid var(--line);
+  background:var(--panel);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  z-index:30;
+}
+.route-back{
+  display:flex; align-items:center; gap:6px;
+  color:var(--ink-dim); text-decoration:none; font-size:13px; font-family:'Hind Siliguri',sans-serif;
+  padding:6px 10px; border-radius:var(--r-sm); flex-shrink:0;
+  transition:background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.route-back:hover{background:var(--ctrl-hover); color:var(--ink);}
+.route-topbar h1{
+  font-family:'Ananda Neptouch 2','Tiro Bangla',serif; font-weight:400;
+  font-size:20px; color:var(--ink); margin:0 auto 0 0;
+}
+.route-body{flex:1; display:flex; overflow:hidden; position:relative;}
+
+.route-sidebar{
+  width:340px; flex-shrink:0;
+  display:flex; flex-direction:column;
+  background:var(--panel-solid);
+  border-right:1px solid var(--line);
+  overflow-y:auto;
+  scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent;
+}
+.route-sidebar::-webkit-scrollbar{width:9px;}
+.route-sidebar::-webkit-scrollbar-track{background:transparent;}
+.route-sidebar::-webkit-scrollbar-thumb{
+  background-color:var(--line-strong); border-radius:8px;
+  border:2.5px solid transparent; background-clip:padding-box;
+}
+.route-sidebar-head{
+  padding:16px 18px 8px;
+  display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+}
+.route-sidebar-title{min-width:0;}
+.route-sidebar-head h2{
+  font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:0.12em;
+  color:var(--ink-dim); margin:0; display:flex; align-items:center; gap:6px;
+}
+.route-sidebar-head h2::before{content:"";width:10px;height:1px;background:var(--gold);display:inline-block;}
+.route-count{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:15px; height:15px; padding:0 4px;
+  background:var(--gold-soft); color:var(--gold-ink);
+  border-radius:999px; font-size:9px; font-weight:700; line-height:1;
+}
+/* the "+ New" action lives in the head row so starting fresh is always
+   reachable without scrolling, right where the eye lands first */
+.route-new-btn{
+  display:flex; align-items:center; gap:4px; flex-shrink:0;
+  background:none; border:1px solid var(--line-strong); color:var(--ink-dim);
+  padding:5px 10px; border-radius:999px; font-size:11px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer;
+  transition:border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.route-new-btn:hover:not(:disabled){border-color:var(--vermilion); color:var(--vermilion);}
+.route-new-btn:active:not(:disabled){transform:scale(0.94);}
+.route-new-btn:disabled{opacity:0.35; cursor:not-allowed;}
+
+.route-stop-list{padding:4px 10px; display:flex; flex-direction:column;}
+.route-empty{padding:22px 10px; font-size:12.5px; color:var(--ink-dim); line-height:1.5; text-align:center;}
+.route-stop{
+  display:flex; align-items:center; gap:7px;
+  padding:9px 6px; border-bottom:1px solid var(--line);
+  transition:background var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.route-stop:last-child{border-bottom:none;}
+.route-stop:hover{background:rgba(226,161,33,0.06);}
+.route-stop.dragging{opacity:0.4;}
+.route-stop-handle{color:var(--ink-dim); cursor:grab; flex-shrink:0; display:flex;}
+.route-stop-handle:active{cursor:grabbing;}
+.route-stop-num{
+  font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700;
+  color:var(--ink-dim); flex-shrink:0; width:16px;
+}
+.route-stop-info{
+  flex:1; min-width:0; text-align:left; background:none; border:none; padding:0; cursor:pointer;
+  display:flex; flex-direction:column; gap:1px; font-family:'Hind Siliguri',sans-serif;
+}
+.route-stop-name{font-size:13.5px; color:var(--ink); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.route-stop-sub{font-size:11px; color:var(--ink-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.route-stop-move{display:flex; flex-direction:column; flex-shrink:0;}
+.route-stop-move button{
+  background:none; border:none; color:var(--ink-dim); font-size:8px; line-height:1;
+  padding:1px 3px; cursor:pointer;
+}
+.route-stop-move button:disabled{opacity:0.25; cursor:not-allowed;}
+.route-stop-move button:hover:not(:disabled){color:var(--ink);}
+.route-stop-edit,.route-stop-remove{
+  background:none; border:none; color:var(--ink-dim); cursor:pointer; flex-shrink:0;
+  border-radius:6px; padding:4px; display:flex; align-items:center; justify-content:center;
+  transition:color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.route-stop-edit:hover{color:var(--ink); background:var(--ctrl-hover);}
+.route-stop-remove{font-size:18px; line-height:1;}
+.route-stop-remove:hover{color:var(--vermilion); background:var(--vermilion-soft);}
+
+.route-add-stop{padding:12px 14px; border-top:1px solid var(--line);}
+.route-search-wrap{margin-bottom:8px; min-width:0;}
+.route-search-results{
+  max-height:220px; overflow-y:auto; margin-bottom:10px;
+  border:1px solid var(--line); border-radius:var(--r-sm);
+  background:var(--glass-light);
+}
+.route-search-item{
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  background:none; border:none; border-bottom:1px solid var(--line);
+  padding:8px 10px; cursor:pointer; text-align:left;
+  transition:background var(--dur-fast) var(--ease-out);
+}
+.route-search-item:last-child{border-bottom:none;}
+.route-search-item:hover{background:rgba(226,161,33,0.08);}
+.route-search-item-name{display:block; font-size:12.5px; color:var(--ink); font-family:'Hind Siliguri',sans-serif;}
+.route-search-item-sub{display:block; font-size:10.5px; color:var(--ink-dim);}
+.route-search-item.added{opacity:0.65;}
+.route-search-item-check{color:var(--gold-ink); font-weight:700; flex-shrink:0;}
+.route-custom-btn{
+  width:100%; display:flex; align-items:center; justify-content:center; gap:7px;
+  background:var(--vermilion-soft); border:1px solid var(--vermilion); color:var(--vermilion);
+  padding:9px 12px; border-radius:var(--r-sm); font-size:13px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.route-custom-btn:hover{background:color-mix(in srgb, var(--vermilion-soft) 60%, var(--vermilion) 20%);}
+.route-custom-btn:active{transform:scale(0.97);}
+
+/* active saved-route name, shown under "YOUR ROUTE" once one is loaded */
+.route-active-name{
+  margin:4px 0 0; font-size:12.5px; color:var(--ink-dim); font-family:'Hind Siliguri',sans-serif;
+  display:flex; align-items:center; gap:5px;
+}
+.route-dirty-dot{color:var(--vermilion); font-size:8px; line-height:1;}
+
+.route-save-row{padding:10px 14px 12px;}
+.route-save-hint{margin:6px 2px 0; font-size:10.5px; color:var(--ink-dim); line-height:1.4; text-align:center;}
+.route-save-btn{
+  width:100%; display:flex; align-items:center; justify-content:center; gap:7px;
+  background:var(--ink); color:var(--panel-solid); border:1px solid var(--ink);
+  padding:9px 12px; border-radius:var(--r-sm); font-size:13px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.route-save-btn:hover:not(:disabled){background:var(--vermilion); border-color:var(--vermilion);}
+.route-save-btn:active:not(:disabled){transform:scale(0.97);}
+.route-save-btn:disabled{opacity:0.4; cursor:not-allowed;}
+
+/* ---------- saved routes list ---------- */
+.route-saved{border-top:1px solid var(--line); margin-top:4px;}
+.route-saved .route-empty{padding:4px 14px 16px;}
+.route-saved-list{padding:0 10px 8px; display:flex; flex-direction:column;}
+.route-saved-item{
+  display:flex; align-items:center; gap:6px;
+  padding:8px 6px; border-bottom:1px solid var(--line);
+  border-radius:var(--r-sm);
+  transition:background var(--dur-fast) var(--ease-out);
+}
+.route-saved-item:last-child{border-bottom:none;}
+.route-saved-item:hover{background:rgba(226,161,33,0.06);}
+.route-saved-item.active{background:var(--gold-soft);}
+.route-saved-info{
+  flex:1; min-width:0; text-align:left; background:none; border:none; padding:0; cursor:pointer;
+  display:flex; flex-direction:column; gap:1px; font-family:'Hind Siliguri',sans-serif;
+}
+.route-saved-name{font-size:13px; color:var(--ink); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.route-saved-sub{font-size:10.5px; color:var(--ink-dim); font-family:'JetBrains Mono',monospace;}
+
+.route-sheet-toggle{display:none;}
+
+.route-map-wrap{flex:1; position:relative; min-width:0;}
+#routeMap{position:absolute; inset:0;}
+
+.route-banner{
+  position:absolute; top:16px; left:50%; transform:translateX(-50%);
+  z-index:30;
+  display:flex; align-items:center; gap:12px;
+  background:var(--panel);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  border:1px solid var(--line); border-top-color:var(--glass-edge);
+  color:var(--ink); font-size:13px;
+  padding:10px 10px 10px 16px; border-radius:999px;
+  box-shadow:var(--shadow-lg);
+  animation:banner-in var(--dur-base) var(--ease-out) both;
+}
+.route-banner button{
+  background:var(--ink); color:var(--panel-solid); border:none;
+  padding:6px 12px; border-radius:999px; font-size:12px; cursor:pointer;
+  transition:transform var(--dur-fast) var(--ease-out);
+}
+.route-banner button:active{transform:scale(0.95);}
+
+.route-popover{
+  position:absolute; z-index:40;
+  transform:translate(-50%, calc(-100% - 14px));
+  width:240px; max-width:calc(100vw - 32px);
+  background:var(--panel);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  border:1px solid var(--line); border-top-color:var(--glass-edge);
+  border-radius:var(--r-md);
+  box-shadow:var(--shadow-lg);
+  padding:12px 14px 14px;
+  animation:popover-in var(--dur-fast) var(--ease-out) both;
+}
+.route-popover-head{
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;
+  font-size:10px; color:var(--ink-dim); font-family:'JetBrains Mono',monospace;
+  text-transform:uppercase; letter-spacing:0.08em;
+}
+.route-popover .modal-actions{margin-top:2px;}
+@keyframes popover-in{
+  from{opacity:0; transform:translate(-50%, calc(-100% - 14px)) scale(0.92);}
+  to{opacity:1; transform:translate(-50%, calc(-100% - 14px)) scale(1);}
+}
+
+/* the "name this route" prompt — centered like .suggest-modal (not
+   anchored to a map point, so it gets the modal treatment, not a popover) */
+.route-name-modal{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:1101;
+  width:min(360px, calc(100vw - 32px));
+  background:var(--panel);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  border:1px solid var(--line); border-top-color:var(--glass-edge);
+  border-radius:var(--r-lg);
+  box-shadow:var(--shadow-lg);
+  padding:18px 20px 20px;
+  animation:modal-in var(--dur-base) var(--ease-out) both;
+}
+.route-name-modal .modal-head h2{
+  font-family:'Ananda Neptouch 2','Tiro Bangla',serif; font-weight:400;
+  font-size:19px; color:var(--ink); margin:0;
+}
+
 /* ---------- entrance choreography ---------- */
 @keyframes drop-in{
   from{opacity:0; transform:translateY(-10px);}
@@ -838,6 +1150,7 @@ select option{
      bar; on mobile the search bar wraps to its own full-width row, so pull
      both icon buttons back up onto the brand's row via `order` instead of
      letting them get shoved down with it. */
+  .route-nav-btn{order:1;}
   .theme-btn{order:2;}
   .menu-btn{order:3;}
   .search-wrap{order:4; flex-basis:100%;}
@@ -877,14 +1190,58 @@ select option{
   .scrim{display:none;}
 }
 
+/* ---------- route planner: mobile — sidebar becomes a bottom sheet, the
+   map stays full-bleed behind it, same convention as the main page's
+   .panel/.panel-toggle ---------- */
+@media (max-width:640px){
+  .route-topbar{padding:12px 14px; gap:10px;}
+  .route-topbar h1{font-size:16px;}
+  .route-back span{display:none;}
+
+  .route-sidebar{
+    position:absolute; left:0; right:0; bottom:0; top:auto; width:auto;
+    max-height:70vh;
+    border-right:none;
+    border-radius:20px 20px 0 0;
+    box-shadow:0 -14px 40px rgba(28,20,10,0.22);
+    transform:translateY(100%);
+    transition:transform var(--dur-slow) var(--ease-drawer);
+    z-index:25;
+  }
+  .route-sidebar.open{transform:translateY(0);}
+
+  .route-sheet-toggle{
+    display:flex; align-items:center; gap:8px;
+    position:absolute; left:50%; bottom:16px;
+    transform:translateX(-50%);
+    z-index:24;
+    background:var(--panel);
+    backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+    -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+    border:1px solid var(--line); border-top-color:var(--glass-edge);
+    border-radius:999px; padding:10px 16px;
+    box-shadow:var(--shadow-lg);
+    color:var(--ink); font-size:12.5px; font-family:'Hind Siliguri',sans-serif;
+    cursor:pointer;
+  }
+  .route-sheet-toggle svg{transition:transform var(--dur-base) var(--ease-out);}
+  .route-sheet-toggle.open{bottom:calc(70vh + 12px);}
+  .route-sheet-toggle.open svg{transform:rotate(180deg);}
+
+  .route-banner{top:70px; width:calc(100vw - 32px); justify-content:space-between;}
+}
+
 @media (prefers-reduced-transparency: reduce){
   .panel,.stats,header::before,.maplibregl-ctrl-attrib,
   .maplibregl-ctrl-group,.theme-btn,.menu-btn,.panel-toggle,#search,.search-feedback,
   select,.maplibregl-popup-content,.scrim,
-  .modal-scrim,.suggest-modal,.suggest-banner,.suggest-location,.field input,.field textarea{
+  .modal-scrim,.suggest-modal,.suggest-banner,.suggest-location,.field input,.field textarea,
+  .route-topbar,.route-sidebar,.route-banner,.route-popover,.route-sheet-toggle,.route-search-results,
+  .route-name-modal{
     backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
   }
-  .panel,.stats,.maplibregl-popup-content,.suggest-modal,.suggest-banner{background:var(--panel-solid) !important;}
+  .panel,.stats,.maplibregl-popup-content,.suggest-modal,.suggest-banner,
+  .route-topbar,.route-banner,.route-popover,.route-sheet-toggle,.route-name-modal{background:var(--panel-solid) !important;}
   .maplibregl-ctrl-group,.theme-btn,.menu-btn,.panel-toggle,#search,.search-feedback,.suggest-location,.field input,.field textarea{background:var(--panel-solid);}
   select{background-color:var(--panel-solid);}
   .scrim{background:rgba(28,20,10,0.55);}
@@ -899,9 +1256,10 @@ select option{
 
 @media (prefers-reduced-motion: reduce){
   *{transition-duration:0.001ms !important; animation-duration:0.001ms !important; animation-iteration-count:1 !important;}
-  header,.panel,.stats,.suggest-modal,.suggest-banner{animation:none !important;}
+  header,.panel,.stats,.suggest-modal,.suggest-banner,.route-topbar,.route-banner,.route-popover,.route-name-modal{animation:none !important;}
   .user-location .pulse{animation:none; display:none;}
   .pandal-pin:hover .pin-body{transform:none;}
   .pandal-pin.search-hit{animation:none; filter:drop-shadow(0 0 6px rgba(184,64,44,0.8));}
   .suggest-marker .ring{animation:none;}
+  .route-pin:hover .route-pin-body{transform:none;}
 }

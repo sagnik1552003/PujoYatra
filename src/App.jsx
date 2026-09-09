@@ -1,5 +1,17 @@
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import PujoMap from './components/PujoMap.jsx';
+import RoutePlanner from './components/RoutePlanner.jsx';
+import { RouteProvider } from './context/RouteContext.jsx';
 
 export default function App() {
-  return <PujoMap />;
+  return (
+    <RouteProvider>
+      <HashRouter>
+        <Routes>
+          <Route path="/" element={<PujoMap />} />
+          <Route path="/route" element={<RoutePlanner />} />
+        </Routes>
+      </HashRouter>
+    </RouteProvider>
+  );
 }
