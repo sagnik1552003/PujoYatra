@@ -58,6 +58,18 @@ function getInitialTheme() {
     : 'light';
 }
 
+// Desktop keeps the panel open by default (matching the old always-visible
+// layout); mobile keeps starting collapsed, same as before. Read once at
+// mount, same convention as getInitialTheme — it doesn't need to track
+// resizes, just avoid surprising either breakpoint on first paint.
+function getInitialMenuOpen() {
+  return typeof window !== 'undefined' && window.matchMedia('(min-width: 641px)').matches;
+}
+
+function isMobileViewport() {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
+}
+
 // (Re-)adds the restaurant/pharmacy/station sources & layers. Called on the
 // initial load and again after every theme swap, since setStyle() wipes them.
 function addPOILayers(
@@ -193,7 +205,7 @@ export default function PujoMap() {
   const [poiReady, setPoiReady] = useState(false);
   const [poiStatus, setPoiStatus] = useState('');
   const [searchMessage, setSearchMessage] = useState('');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(getInitialMenuOpen);
   const [theme, setTheme] = useState(getInitialTheme);
 
   // ---------- "suggest a missing pandal" flow ----------
@@ -661,7 +673,10 @@ export default function PujoMap() {
     if (searchInput) searchInput.value = '';
     const map = mapRef.current;
     if (map) map.flyTo({ center: [88.365, 22.565], zoom: 12 });
-    setMenuOpen(false);
+    // Only dismiss the sheet on mobile — on desktop the panel stays open
+    // (matching the toggle's own state) since resetting filters isn't a
+    // reason to collapse it out from under the user.
+    if (isMobileViewport()) setMenuOpen(false);
   };
 
   return (
@@ -726,6 +741,19 @@ export default function PujoMap() {
       </header>
 
       <div className={`scrim${menuOpen ? ' open' : ''}`} onClick={() => setMenuOpen(false)} aria-hidden="true"></div>
+
+      <button
+        type="button"
+        className={`panel-toggle${menuOpen ? ' open' : ''}`}
+        aria-label={menuOpen ? 'Close filters' : 'Open filters'}
+        aria-expanded={menuOpen}
+        aria-controls="pandalPanel"
+        onClick={() => setMenuOpen((v) => !v)}
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
 
       <div className={`panel${menuOpen ? ' open' : ''}`} id="pandalPanel">
         <div className="panel-head">
