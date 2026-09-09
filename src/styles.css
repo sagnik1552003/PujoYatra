@@ -469,6 +469,62 @@ select option{
 .reset-btn:active{transform:scale(0.97);}
 .reset-btn:focus-visible{outline:2px solid var(--vermilion); outline-offset:2px;}
 
+/* ---------- "suggest a missing pandal" ---------- */
+.suggest-cta{
+  margin-top:16px; padding-top:14px; border-top:1px solid var(--line);
+  text-align:center;
+}
+.suggest-cta p{margin:0 0 8px; font-size:12px; color:var(--ink-dim);}
+.suggest-btn{
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--vermilion-soft); border:1px solid var(--vermilion);
+  color:var(--vermilion); padding:8px 14px; border-radius:var(--r-sm);
+  font-family:'Hind Siliguri',sans-serif; font-size:13px; font-weight:500; cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.suggest-btn:hover{background:color-mix(in srgb, var(--vermilion-soft) 60%, var(--vermilion) 20%);}
+.suggest-btn:active{transform:scale(0.96);}
+.suggest-btn:focus-visible{outline:2px solid var(--vermilion); outline-offset:2px;}
+
+/* floating instruction pill shown while waiting for a map tap */
+.suggest-banner{
+  position:absolute; top:96px; left:50%; transform:translateX(-50%);
+  z-index:960;
+  display:flex; align-items:center; gap:12px;
+  background:var(--panel); backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  border:1px solid var(--line); border-top-color:var(--glass-edge);
+  color:var(--ink); font-size:13px;
+  padding:10px 10px 10px 16px; border-radius:999px;
+  box-shadow:var(--shadow-lg);
+  /* dedicated keyframes (not the shared `rise-in`) because its `to` state
+     doesn't include `translateX(-50%)` — reusing it would let the
+     animation's fill-mode permanently clobber the static centering
+     transform once it finishes. */
+  animation:banner-in var(--dur-base) var(--ease-out) both;
+}
+.suggest-banner button{
+  background:var(--ink); color:var(--panel-solid); border:none;
+  padding:6px 12px; border-radius:999px; font-size:12px; cursor:pointer;
+  transition:transform var(--dur-fast) var(--ease-out);
+}
+.suggest-banner button:active{transform:scale(0.95);}
+
+/* the draggable draft pin — dashed & slowly spinning to read as "not real yet" */
+.suggest-marker{width:30px; height:30px; cursor:grab;}
+.suggest-marker:active{cursor:grabbing;}
+.suggest-marker .ring{
+  position:absolute; inset:0; border-radius:50%;
+  border:2.5px dashed var(--vermilion);
+  background:var(--vermilion-soft);
+  animation:suggest-spin 7s linear infinite;
+}
+.suggest-marker .dot{
+  position:absolute; inset:10px; border-radius:50%;
+  background:var(--vermilion); border:2px solid #fff;
+}
+@keyframes suggest-spin{to{transform:rotate(360deg);}}
+
 /* ---------- markers: the badge artwork itself, as a round marker ----------
    Drop the artwork at public/images/pandal-marker.png and it fills the
    circle below automatically; until then the circle just shows as a plain
@@ -602,6 +658,111 @@ select option{
 .stats .status{color:var(--ink-dim); margin-left:8px;}
 .stats.hide-mobile{opacity:0; pointer-events:none;}
 
+/* ---------- suggest-a-pandal modal ---------- */
+.modal-scrim{
+  position:absolute; inset:0; z-index:1100;
+  background:rgba(28,20,10,0.4);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  opacity:0; pointer-events:none;
+  transition:opacity var(--dur-base) var(--ease-out);
+}
+.modal-scrim.open{opacity:1; pointer-events:auto;}
+
+.suggest-modal{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  z-index:1101;
+  width:min(380px, calc(100vw - 32px));
+  max-height:min(640px, calc(100vh - 48px));
+  overflow-y:auto;
+  background:var(--panel);
+  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  border:1px solid var(--line); border-top-color:var(--glass-edge);
+  border-radius:var(--r-lg);
+  box-shadow:var(--shadow-lg);
+  padding:18px 20px 20px;
+  animation:modal-in var(--dur-base) var(--ease-out) both;
+}
+.modal-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:4px;}
+.modal-head h2{
+  font-family:'Ananda Neptouch 2','Tiro Bangla',serif; font-weight:400;
+  font-size:19px; color:var(--ink); margin:0;
+}
+.modal-close{
+  background:none; border:none; color:var(--ink-dim); font-size:22px; line-height:1;
+  padding:2px 6px; cursor:pointer; border-radius:var(--r-sm); flex-shrink:0;
+  transition:color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.modal-close:hover{color:var(--vermilion);}
+.modal-close:active{transform:scale(0.9);}
+.modal-sub{font-size:12.5px; color:var(--ink-dim); line-height:1.5; margin:0 0 14px;}
+
+.suggest-location{
+  display:flex; align-items:center; gap:8px;
+  background:var(--glass-light); border:1px solid var(--line);
+  border-radius:var(--r-sm); padding:8px 10px; margin-bottom:14px;
+  font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--ink-dim);
+}
+.suggest-location svg{flex-shrink:0; color:var(--vermilion);}
+.suggest-location span{flex:1;}
+.suggest-location button{
+  background:none; border:1px solid var(--line-strong); color:var(--ink);
+  padding:4px 9px; border-radius:6px; font-size:11px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; flex-shrink:0;
+  transition:border-color var(--dur-fast) var(--ease-out);
+}
+.suggest-location button:hover{border-color:var(--vermilion); color:var(--vermilion);}
+
+.field{display:block; margin-bottom:12px;}
+.field span{display:block; font-size:12px; color:var(--ink-dim); margin-bottom:5px;}
+.field input,.field textarea{
+  width:100%; background:var(--glass-light); color:var(--ink);
+  border:1px solid var(--line); border-radius:var(--r-sm);
+  padding:8px 10px; font-family:'Hind Siliguri',sans-serif; font-size:13.5px;
+  outline:none; resize:vertical;
+  transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.field input:focus-visible,.field textarea:focus-visible{
+  border-color:var(--vermilion); box-shadow:0 0 0 3px var(--vermilion-soft);
+}
+.suggest-flags{display:flex; flex-direction:column; gap:8px; margin-bottom:14px;}
+.suggest-flags label{
+  display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink); cursor:pointer;
+}
+.suggest-flags input{accent-color:var(--vermilion); width:15px; height:15px; cursor:pointer;}
+
+.modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:6px;}
+.btn-primary,.btn-secondary{
+  padding:9px 16px; border-radius:var(--r-sm); font-size:13px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; transition:transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.btn-primary{background:var(--vermilion); border:1px solid var(--vermilion); color:#fff;}
+.btn-primary:hover{background:color-mix(in srgb, var(--vermilion) 85%, black);}
+.btn-primary:disabled{opacity:0.4; cursor:not-allowed;}
+.btn-primary:active:not(:disabled){transform:scale(0.97);}
+.btn-secondary{background:transparent; border:1px solid var(--line); color:var(--ink-dim);}
+.btn-secondary:hover{border-color:var(--ink-dim); color:var(--ink);}
+.btn-secondary:active{transform:scale(0.97);}
+
+.suggest-summary{
+  background:var(--panel-solid); border:1px solid var(--line); border-radius:var(--r-sm);
+  padding:12px 14px; font-family:'JetBrains Mono',monospace; font-size:11.5px; line-height:1.6;
+  color:var(--ink); white-space:pre-wrap; word-break:break-word; margin:0 0 16px;
+}
+
+/* ---------- toast ---------- */
+.toast{
+  position:absolute; bottom:20px; left:50%; transform:translateX(-50%) translateY(8px);
+  z-index:1200;
+  background:var(--panel-solid); color:var(--ink);
+  border:1px solid var(--line); border-radius:999px;
+  padding:10px 18px; font-size:12.5px; box-shadow:var(--shadow-lg);
+  max-width:min(360px, calc(100vw - 32px)); text-align:center;
+  opacity:0; pointer-events:none;
+  transition:opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
 /* ---------- entrance choreography ---------- */
 @keyframes drop-in{
   from{opacity:0; transform:translateY(-10px);}
@@ -610,6 +771,18 @@ select option{
 @keyframes rise-in{
   from{opacity:0; transform:translateY(10px) scale(0.98); filter:blur(6px);}
   to{opacity:1; transform:translateY(0) scale(1); filter:blur(0);}
+}
+/* modals aren't anchored to a trigger, so unlike the panel/stats they scale
+   from their own center rather than rising from an edge */
+@keyframes modal-in{
+  from{opacity:0; transform:translate(-50%,-50%) scale(0.94); filter:blur(6px);}
+  to{opacity:1; transform:translate(-50%,-50%) scale(1); filter:blur(0);}
+}
+/* same reason: keeps translateX(-50%) in both keyframe states so the
+   fill-mode 'both' end state doesn't strip the banner's centering */
+@keyframes banner-in{
+  from{opacity:0; transform:translateX(-50%) translateY(-10px);}
+  to{opacity:1; transform:translateX(-50%) translateY(0);}
 }
 
 @media (max-width:640px){
@@ -648,6 +821,11 @@ select option{
   .panel-close{position:absolute; right:6px; top:-4px;}
 
   .stats{left:12px; bottom:12px; font-size:10px;}
+
+  /* the header wraps to two rows on mobile (icons row + full-width search
+     row below it), so the banner needs to clear both instead of the
+     single-row desktop header. */
+  .suggest-banner{top:128px; width:calc(100vw - 32px); justify-content:space-between;}
 }
 
 @media (min-width:641px){
@@ -657,13 +835,15 @@ select option{
 @media (prefers-reduced-transparency: reduce){
   .panel,.stats,header::before,.maplibregl-ctrl-attrib,
   .maplibregl-ctrl-group,.theme-btn,.menu-btn,#search,.search-feedback,
-  select,.maplibregl-popup-content,.scrim{
+  select,.maplibregl-popup-content,.scrim,
+  .modal-scrim,.suggest-modal,.suggest-banner,.suggest-location,.field input,.field textarea{
     backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
   }
-  .panel,.stats,.maplibregl-popup-content{background:var(--panel-solid) !important;}
-  .maplibregl-ctrl-group,.theme-btn,.menu-btn,#search,.search-feedback{background:var(--panel-solid);}
+  .panel,.stats,.maplibregl-popup-content,.suggest-modal,.suggest-banner{background:var(--panel-solid) !important;}
+  .maplibregl-ctrl-group,.theme-btn,.menu-btn,#search,.search-feedback,.suggest-location,.field input,.field textarea{background:var(--panel-solid);}
   select{background-color:var(--panel-solid);}
   .scrim{background:rgba(28,20,10,0.55);}
+  .modal-scrim{background:rgba(28,20,10,0.65);}
 }
 
 @media (prefers-contrast: more){
@@ -674,8 +854,9 @@ select option{
 
 @media (prefers-reduced-motion: reduce){
   *{transition-duration:0.001ms !important; animation-duration:0.001ms !important; animation-iteration-count:1 !important;}
-  header,.panel,.stats{animation:none !important;}
+  header,.panel,.stats,.suggest-modal,.suggest-banner{animation:none !important;}
   .user-location .pulse{animation:none; display:none;}
   .pandal-pin:hover .pin-body{transform:none;}
   .pandal-pin.search-hit{animation:none; filter:drop-shadow(0 0 6px rgba(184,64,44,0.8));}
+  .suggest-marker .ring{animation:none;}
 }
