@@ -350,7 +350,12 @@ header::before{
 .search-wrap{
   position:relative; min-width:240px; flex:0 1 320px;
 }
-#search{
+/* #search is the main map's own search box; .route-search-wrap's input is
+   the Route Planner's "+ Add stop" search — same look, so both are styled
+   together here rather than duplicating the whole block. (The Route
+   Planner input has no id of its own — #search's JS lookup in PujoMap.jsx
+   is page-specific and would otherwise be ambiguous if it did.) */
+#search, .route-search-wrap input{
   width:100%;
   background:var(--glass-light);
   backdrop-filter:blur(var(--glass-light-blur)) saturate(160%);
@@ -366,11 +371,11 @@ header::before{
   transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
   box-shadow:var(--shadow-sm);
 }
-#search:focus-visible{
+#search:focus-visible, .route-search-wrap input:focus-visible{
   border-color:var(--vermilion);
   box-shadow:0 0 0 3px var(--vermilion-soft), var(--shadow-sm);
 }
-#search::placeholder{color:var(--ink-dim);}
+#search::placeholder, .route-search-wrap input::placeholder{color:var(--ink-dim);}
 .search-icon{
   position:absolute; left:12px; top:50%; transform:translateY(-50%);
   color:var(--ink-dim);
