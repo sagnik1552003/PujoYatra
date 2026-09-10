@@ -1035,6 +1035,68 @@ select option{
   100%{width:1em;}
 }
 
+/* row of two "act on the current route, outside the app" buttons —
+   Google Maps (real walking directions) and Share (a link to this exact
+   route). Each gets its own accent so they don't read as one merged action. */
+.route-action-row{margin:0 18px 10px; display:flex; gap:8px;}
+.route-action-row > a, .route-action-row > button{
+  flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px;
+  padding:9px 8px; border-radius:var(--r-sm); font-size:12.5px; font-family:'Hind Siliguri',sans-serif;
+  text-decoration:none; cursor:pointer; white-space:nowrap;
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.route-action-row > a:active, .route-action-row > button:active{transform:scale(0.97);}
+.route-action-row svg{flex-shrink:0;}
+
+/* leaves the app for real (walking) turn-by-turn navigation — see
+   buildGoogleMapsUrl() in RoutePlanner.jsx. Distinct blue (the same
+   --transit token used for metro/station accents) so it reads as "hands off
+   to somewhere else", not another in-app action alongside the gold/vermilion
+   save & custom-stop buttons. */
+.route-gmaps-btn{
+  background:color-mix(in srgb, var(--transit) 12%, transparent);
+  border:1px solid var(--transit); color:var(--transit);
+}
+.route-gmaps-btn:hover{background:color-mix(in srgb, var(--transit) 22%, transparent);}
+
+/* copies/shares a link that re-opens this exact route — see
+   buildShareUrl()/decodeShareStops() in lib/shareRoute.js. Gold, echoing the
+   .route-info-osrm pill just above it (both are "about this route" facts),
+   distinct from the gmaps button's blue "leaves the app" accent. */
+.route-share-btn{
+  background:color-mix(in srgb, var(--gold) 14%, transparent);
+  border:1px solid var(--gold); color:var(--gold-ink);
+}
+.route-share-btn:hover{background:color-mix(in srgb, var(--gold) 24%, transparent);}
+
+/* the "here's your link" box that appears once a share link has been built
+   (see handleShareClick) — plain readonly input + copy/close, not a modal,
+   since it just needs to sit there until the visitor is done copying. */
+.route-share-box{
+  margin:0 18px 10px; padding:8px; border-radius:var(--r-sm);
+  border:1px solid var(--line); background:var(--glass-light);
+  display:flex; flex-direction:column; gap:6px;
+}
+.route-share-box input{
+  width:100%; box-sizing:border-box; border:1px solid var(--line); border-radius:var(--r-sm);
+  background:var(--panel-solid); color:var(--ink-dim);
+  padding:7px 9px; font-size:11px; font-family:'JetBrains Mono',monospace;
+}
+.route-share-box-actions{display:flex; gap:6px;}
+.route-share-box-actions button{
+  padding:7px 12px; border-radius:var(--r-sm); font-size:12px; cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.route-share-box-actions button:first-child{
+  flex:1; background:var(--ink); color:var(--panel-solid); border:1px solid var(--ink);
+}
+.route-share-box-actions button:first-child:hover{background:var(--vermilion); border-color:var(--vermilion);}
+.route-share-box-close{
+  background:none; border:1px solid var(--line); color:var(--ink-dim); font-size:16px; line-height:1;
+}
+.route-share-box-close:hover{background:var(--ctrl-hover); color:var(--ink);}
+.route-share-box-actions button:active{transform:scale(0.96);}
+
 .route-stop-list{padding:4px 10px; display:flex; flex-direction:column;}
 .route-empty{padding:22px 10px; font-size:12.5px; color:var(--ink-dim); line-height:1.5; text-align:center;}
 .route-stop{
@@ -1164,6 +1226,13 @@ select option{
   transition:transform var(--dur-fast) var(--ease-out);
 }
 .route-banner button:active{transform:scale(0.95);}
+/* second-priority action in a two-button banner (e.g. "Dismiss" next to
+   "Load it" for a shared-route prompt) — outline instead of solid ink, so
+   it doesn't compete with the primary action's weight. */
+.route-banner-btn-ghost{
+  background:none !important; border:1px solid var(--line-strong); color:var(--ink-dim) !important;
+}
+.route-banner-btn-ghost:hover{background:var(--ctrl-hover) !important; color:var(--ink) !important;}
 
 .route-popover{
   position:absolute; z-index:40;

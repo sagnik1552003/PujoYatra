@@ -19,7 +19,10 @@ const STORAGE_KEY = 'pujo-route-stops';
 const SAVED_STORAGE_KEY = 'pujo-saved-routes';
 const RouteContext = createContext(null);
 
-function genId() {
+// Exported so lib/shareRoute.js can mint fresh stop ids when it decodes a
+// shared link's stops — those never travel with an id of their own (see
+// that file's header comment).
+export function genId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
   return `stop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -162,6 +165,16 @@ export function RouteProvider({ children }) {
     return route.name;
   };
 
+  // Wholesale-replaces the working stops — used when a visitor opens a
+  // shared-route link (see lib/shareRoute.js). Same "forked, not attached"
+  // semantics as forkRoute above: activeRouteId clears, so an imported route
+  // reads as a new, unsaved route rather than silently overwriting whatever
+  // saved route happened to be loaded.
+  const importStops = (newStops) => {
+    setStops(newStops);
+    setActiveRouteId(null);
+  };
+
   const deleteRoute = (id) => {
     setSavedRoutes((prev) => prev.filter((r) => r.id !== id));
     setActiveRouteId((current) => (current === id ? null : current));
@@ -194,6 +207,7 @@ export function RouteProvider({ children }) {
       saveRoute,
       loadRoute,
       forkRoute,
+      importStops,
       deleteRoute,
       renameRoute,
     }),

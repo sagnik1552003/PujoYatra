@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getRouteGeometry } from '../lib/routeGeometry.js';
 import { fetchStations, insertNearbyStations } from '../lib/stations.js';
+import { buildShareUrl, decodeShareStops } from '../lib/shareRoute.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
 
 const ROUTE_SRC = 'route-line-src';
@@ -14,6 +15,38 @@ const ROUTE_LAYER = 'route-line-layer';
 
 function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
+}
+
+// Google's web/app "Open in Maps" deep link — no API key, no request from
+// this app, just a URL the browser hands off to Google Maps. Distinct from
+// the routeGeometry.js constraint against using Google as *our* routing
+// backend: this doesn't compute anything here, it just lets the visitor
+// leave for real turn-by-turn navigation — including a real walking profile,
+// which the free OSRM demo router this app uses can't offer (see
+// routeGeometry.js's header comment). Defaults to walking for that reason:
+// pandal-hopping is a walking activity, even though our own drawn route line
+// is necessarily a driving-profile approximation.
+// `points` is `[{lat,lng}, ...]` in visit order; returns null if empty.
+function buildGoogleMapsUrl(points) {
+  if (!points || points.length === 0) return null;
+  // The web directions link only reliably carries a bounded number of stops
+  // — cap generously rather than ever hand back a broken-looking URL.
+  const MAX_POINTS = 25;
+  const capped = points.length > MAX_POINTS ? points.slice(0, MAX_POINTS) : points;
+  const fmt = (p) => `${p.lat},${p.lng}`;
+
+  if (capped.length === 1) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fmt(capped[0]))}`;
+  }
+  const params = new URLSearchParams({
+    api: '1',
+    origin: fmt(capped[0]),
+    destination: fmt(capped[capped.length - 1]),
+    travelmode: 'walking',
+  });
+  const waypoints = capped.slice(1, -1).map(fmt).join('|');
+  if (waypoints) params.set('waypoints', waypoints);
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 // Two layers: a soft dark casing (only visible for a real routed path — it's
@@ -80,8 +113,11 @@ export default function RoutePlanner() {
     saveRoute,
     loadRoute,
     forkRoute,
+    importStops,
     deleteRoute,
   } = useRoute();
+
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [theme, setTheme] = useState(getInitialTheme);
   const [sheetOpen, setSheetOpen] = useState(() => !isMobileViewport());
@@ -93,6 +129,11 @@ export default function RoutePlanner() {
   const [dragIndex, setDragIndex] = useState(null);
   const [toast, setToast] = useState('');
   const [saveModal, setSaveModal] = useState(null); // { name } while open, else null
+
+  // ---------- share-route link ----------
+  const [pendingShare, setPendingShare] = useState(null); // decoded stops[] from a ?share= link, awaiting confirmation
+  const [shareUrl, setShareUrl] = useState(null); // non-null while the "here's your link" box is open
+  const [shareCopied, setShareCopied] = useState(false);
 
   // ---------- "start from my current location" ----------
   const [startFromLocation, setStartFromLocation] = useState(false);
@@ -124,6 +165,87 @@ export default function RoutePlanner() {
     setToast(msg);
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(''), 2600);
+  };
+
+  const clearShareParam = () =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('share');
+        return next;
+      },
+      { replace: true }
+    );
+
+  // ---------- opening a shared-route link ----------
+  // Keyed on the `share` value itself (a string, stable across re-renders
+  // that don't change it) rather than `[]` — a HashRouter navigation to a
+  // new ?share= link changes only the URL fragment, which doesn't remount
+  // this component, so a mount-only effect would miss a link opened while
+  // the planner is already sitting on screen. clearShareParam() strips the
+  // param as soon as it's handled, so this never re-fires for the same
+  // link twice. If the workspace is already empty there's nothing to lose,
+  // so it loads straight in; otherwise it asks first — same "never
+  // silently clobber the working route" rule the rest of this file follows
+  // for load/fork/save.
+  const shareParam = searchParams.get('share');
+  useEffect(() => {
+    if (!shareParam) return;
+    const decoded = decodeShareStops(shareParam);
+    if (!decoded) {
+      clearShareParam(); // malformed/tampered link — nothing to import, nothing to ask about
+      return;
+    }
+    if (stopsRef.current.length === 0) {
+      importStops(decoded);
+      clearShareParam();
+    } else {
+      setPendingShare(decoded);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shareParam]);
+
+  const handleAcceptSharedRoute = () => {
+    if (pendingShare) importStops(pendingShare);
+    setPendingShare(null);
+    clearShareParam();
+  };
+  const handleDismissSharedRoute = () => {
+    setPendingShare(null);
+    clearShareParam();
+  };
+
+  // ---------- sharing the current route ----------
+  const handleShareClick = async () => {
+    const url = buildShareUrl(stops);
+    if (!url) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'My Pujo Yatra route', text: 'A Pujo route I planned — open it to load the same stops.', url });
+        return; // handled by the native share sheet — no need for the copy box below
+      } catch {
+        // cancelled, or the platform's share sheet failed for this input —
+        // fall through to the plain copy box rather than failing silently
+      }
+    }
+    setShareUrl(url);
+    setShareCopied(false);
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+    } catch {
+      // clipboard blocked (permissions, insecure context) — the box below
+      // still shows the link, selected, for a manual copy
+    }
+  };
+  const handleCopyShareLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+    } catch {
+      /* ignore — user can still select-and-copy the visible input */
+    }
   };
 
   // ---------- map init (once) ----------
@@ -233,6 +355,16 @@ export default function RoutePlanner() {
 
   // ---------- rebuild numbered route pins + the connecting line whenever stops change ----------
   const resolvedStops = useMemo(() => stops.map((s) => ({ stop: s, loc: resolveStop(s) })).filter((r) => r.loc), [stops]);
+
+  // Same point order as renderRoute()'s own `points` (optional live-location
+  // origin, then stops) but *without* the metro-station detour insertions —
+  // those are a heuristic nudge for our own OSRM call, not something to force
+  // onto Google's own routing.
+  const googleMapsUrl = useMemo(() => {
+    if (resolvedStops.length === 0) return null;
+    const points = [...(startFromLocation && myLocation ? [myLocation] : []), ...resolvedStops.map((r) => r.loc)];
+    return buildGoogleMapsUrl(points);
+  }, [resolvedStops, startFromLocation, myLocation]);
 
   async function renderRoute() {
     const map = mapRef.current;
@@ -699,6 +831,60 @@ export default function RoutePlanner() {
             </p>
           )}
 
+          {stops.length > 0 && (
+            <div className="route-action-row">
+              {googleMapsUrl && (
+                <a
+                  href={googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="route-gmaps-btn"
+                  title="Opens this route in Google Maps for real walking directions"
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21z" strokeLinejoin="round" />
+                    <circle cx="12" cy="9.5" r="2.3" />
+                  </svg>
+                  Google Maps
+                </a>
+              )}
+              {stops.length > 0 && (
+                <button
+                  type="button"
+                  className="route-share-btn"
+                  onClick={handleShareClick}
+                  title="Copy a link that opens this exact route for anyone"
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <circle cx="18" cy="5" r="2.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="18" cy="19" r="2.6" />
+                    <path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4" strokeLinecap="round" />
+                  </svg>
+                  Share route
+                </button>
+              )}
+            </div>
+          )}
+
+          {shareUrl && (
+            <div className="route-share-box">
+              <input
+                type="text"
+                readOnly
+                value={shareUrl}
+                onFocus={(e) => e.target.select()}
+                aria-label="Shareable route link"
+              />
+              <div className="route-share-box-actions">
+                <button type="button" onClick={handleCopyShareLink}>
+                  {shareCopied ? 'Copied ✓' : 'Copy link'}
+                </button>
+                <button type="button" className="route-share-box-close" onClick={() => setShareUrl(null)} aria-label="Close">
+                  ×
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="route-stop-list">
             {resolvedStops.length === 0 && (
               <p className="route-empty">No stops yet. Click a pandal, search below, or drop a custom pin on the map.</p>
@@ -880,6 +1066,21 @@ export default function RoutePlanner() {
               <span>Click anywhere on the map to place a stop</span>
               <button type="button" onClick={() => setPlacementMode('idle')}>
                 Cancel
+              </button>
+            </div>
+          )}
+
+          {pendingShare && (
+            <div className="route-banner" role="status">
+              <span>
+                Open shared route with {pendingShare.length} stop{pendingShare.length === 1 ? '' : 's'}? This
+                replaces your current route.
+              </span>
+              <button type="button" onClick={handleAcceptSharedRoute}>
+                Load it
+              </button>
+              <button type="button" className="route-banner-btn-ghost" onClick={handleDismissSharedRoute}>
+                Dismiss
               </button>
             </div>
           )}
