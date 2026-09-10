@@ -149,6 +149,19 @@ export function RouteProvider({ children }) {
     setActiveRouteId(id);
   };
 
+  // Like loadRoute, but deliberately does NOT attach the working stops to
+  // that saved route — activeRouteId stays null, so this reads as a brand
+  // new, unsaved route that merely started as a copy of `id`. Saving it
+  // afterwards can only create a new entry, never overwrite the one it was
+  // forked from.
+  const forkRoute = (id) => {
+    const route = savedRoutes.find((r) => r.id === id);
+    if (!route) return null;
+    setStops(route.stops);
+    setActiveRouteId(null);
+    return route.name;
+  };
+
   const deleteRoute = (id) => {
     setSavedRoutes((prev) => prev.filter((r) => r.id !== id));
     setActiveRouteId((current) => (current === id ? null : current));
@@ -180,6 +193,7 @@ export function RouteProvider({ children }) {
       isDirty,
       saveRoute,
       loadRoute,
+      forkRoute,
       deleteRoute,
       renameRoute,
     }),

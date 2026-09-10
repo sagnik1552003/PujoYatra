@@ -5,28 +5,52 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getRouteGeometry } from '../lib/routeGeometry.js';
+import { fetchStations, insertNearbyStations } from '../lib/stations.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
 
 const ROUTE_SRC = 'route-line-src';
+const ROUTE_CASING = 'route-line-casing';
 const ROUTE_LAYER = 'route-line-layer';
 
 function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
 }
 
+// Two layers: a soft dark casing (only visible for a real routed path — it's
+// what makes the gold line read as "highlighted" rather than just colored),
+// and the line itself. Both start in the plain "straight line" look;
+// renderRoute() switches them to the highlighted style once OSRM actually
+// returns a road route, and back if it ever falls back.
 function addRouteLineLayer(map) {
   map.addSource(ROUTE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: ROUTE_CASING,
+    type: 'line',
+    source: ROUTE_SRC,
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#1c1712', 'line-width': 8, 'line-opacity': 0 },
+  });
   map.addLayer({
     id: ROUTE_LAYER,
     type: 'line',
     source: ROUTE_SRC,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
-      'line-color': '#111111',
+      'line-color': '#1c1712',
       'line-width': 3,
       'line-dasharray': [0.01, 1.6], // a fine dotted line — reads as "as the crow flies", not a real road route
     },
   });
+}
+
+// Applies the "this is a real, highlighted shortest path" look once OSRM
+// actually returns one, or reverts to the plain dotted placeholder look
+// when we only have a straight-line fallback.
+function paintRouteLine(map, isReal) {
+  map.setPaintProperty(ROUTE_CASING, 'line-opacity', isReal ? 0.22 : 0);
+  map.setPaintProperty(ROUTE_LAYER, 'line-color', isReal ? '#e2a121' : '#1c1712');
+  map.setPaintProperty(ROUTE_LAYER, 'line-width', isReal ? 5 : 3);
+  map.setPaintProperty(ROUTE_LAYER, 'line-dasharray', isReal ? undefined : [0.01, 1.6]);
 }
 
 export default function RoutePlanner() {
@@ -36,6 +60,9 @@ export default function RoutePlanner() {
   const routeMarkersRef = useRef([]);
   const placementMarkerRef = useRef(null);
   const moveHandlerRef = useRef(null);
+  const myLocationMarkerRef = useRef(null);
+  const stationMarkersRef = useRef([]);
+  const routeRequestIdRef = useRef(0);
 
   const {
     stops,
@@ -52,6 +79,7 @@ export default function RoutePlanner() {
     isDirty,
     saveRoute,
     loadRoute,
+    forkRoute,
     deleteRoute,
   } = useRoute();
 
@@ -65,6 +93,19 @@ export default function RoutePlanner() {
   const [dragIndex, setDragIndex] = useState(null);
   const [toast, setToast] = useState('');
   const [saveModal, setSaveModal] = useState(null); // { name } while open, else null
+
+  // ---------- "start from my current location" ----------
+  const [startFromLocation, setStartFromLocation] = useState(false);
+  const [myLocation, setMyLocation] = useState(null); // { lat, lng } once granted
+  const [locating, setLocating] = useState(false);
+  // { status: 'idle' | 'loading' | 'ok', distanceMeters, durationSeconds, source }
+  const [routeResult, setRouteResult] = useState({ status: 'idle' });
+
+  // ---------- "route via metro stations" (optional, off by default) ----------
+  const [viaStations, setViaStations] = useState(false);
+  const [stationList, setStationList] = useState(null); // null = not fetched yet, [] = fetched but empty/unavailable
+  const [stationsLoading, setStationsLoading] = useState(false);
+  const [routeStations, setRouteStations] = useState([]); // stations actually inserted into the current route
 
   const toastTimerRef = useRef(null);
   const nameInputRef = useRef(null);
@@ -193,7 +234,7 @@ export default function RoutePlanner() {
   // ---------- rebuild numbered route pins + the connecting line whenever stops change ----------
   const resolvedStops = useMemo(() => stops.map((s) => ({ stop: s, loc: resolveStop(s) })).filter((r) => r.loc), [stops]);
 
-  function renderRoute() {
+  async function renderRoute() {
     const map = mapRef.current;
     // No isStyleLoaded() gate here on purpose — placing a Marker doesn't
     // need the style to be fully settled, and that check can transiently
@@ -204,6 +245,8 @@ export default function RoutePlanner() {
 
     routeMarkersRef.current.forEach((m) => m.remove());
     routeMarkersRef.current = [];
+    stationMarkersRef.current.forEach((m) => m.remove());
+    stationMarkersRef.current = [];
 
     resolvedStops.forEach(({ stop, loc }, i) => {
       const el = document.createElement('div');
@@ -219,16 +262,66 @@ export default function RoutePlanner() {
 
     const src = map.getSource(ROUTE_SRC);
     if (!src) return;
-    getRouteGeometry(resolvedStops.map((r) => r.loc)).then((result) => {
-      src.setData({ type: 'FeatureCollection', features: result.geometry ? [result.geometry] : [] });
+
+    let points = [...(startFromLocation && myLocation ? [myLocation] : []), ...resolvedStops.map((r) => r.loc)];
+
+    if (points.length < 2) {
+      src.setData({ type: 'FeatureCollection', features: [] });
+      setRouteResult({ status: 'idle' });
+      setRouteStations([]);
+      return;
+    }
+
+    // Optional: insert a nearby station onto any leg where it's a
+    // reasonable detour. Purely geometric (see insertNearbyStations) — it
+    // never claims a faster time, just suggests where the metro might slot
+    // into a road route someone is going to walk/drive anyway.
+    let insertedStations = [];
+    if (viaStations && stationList && stationList.length > 0) {
+      const expanded = insertNearbyStations(points, stationList);
+      points = expanded.points;
+      insertedStations = expanded.insertions;
+    }
+    setRouteStations(insertedStations);
+    insertedStations.forEach((st) => {
+      const el = document.createElement('div');
+      el.className = 'route-station-pin';
+      el.innerHTML = '<span class="route-station-badge">\u{1F687}</span>';
+      el.title = st.name;
+      stationMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([st.lng, st.lat]).addTo(map)
+      );
+    });
+
+    // Stops can change again (drag, add, remove) before this resolves —
+    // only the most recently issued request is allowed to apply its result,
+    // so a slow response can't clobber a newer, faster one.
+    const requestId = ++routeRequestIdRef.current;
+    setRouteResult({ status: 'loading' });
+    const result = await getRouteGeometry(points);
+    if (requestId !== routeRequestIdRef.current || !mapRef.current) return;
+
+    src.setData({ type: 'FeatureCollection', features: result.geometry ? [result.geometry] : [] });
+    paintRouteLine(map, result.source === 'osrm');
+    setRouteResult({
+      status: 'ok',
+      distanceMeters: result.distanceMeters,
+      durationSeconds: result.durationSeconds,
+      source: result.source,
     });
   }
 
+  // Debounced — a fast drag-reorder or a burst of add/remove clicks would
+  // otherwise fire one OSRM request per intermediate state; the free public
+  // demo instance shouldn't have to answer all of them.
   useEffect(() => {
     if (!mapReady) return;
-    renderRoute();
+    const t = setTimeout(() => {
+      renderRoute();
+    }, 300);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedStops, mapReady]);
+  }, [resolvedStops, mapReady, startFromLocation, myLocation, viaStations, stationList]);
 
   // ---------- "place custom stop" mode ----------
   useEffect(() => {
@@ -236,7 +329,7 @@ export default function RoutePlanner() {
     if (!map || placementMode !== 'custom') return;
     map.getCanvas().style.cursor = 'crosshair';
     const onClick = (e) => {
-      if (e.originalEvent && e.originalEvent.target.closest('.pandal-pin, .route-pin')) return;
+      if (e.originalEvent && e.originalEvent.target.closest('.pandal-pin, .route-pin, .user-location')) return;
       openCustomPopover(e.lngLat, null);
       setPlacementMode('idle');
     };
@@ -258,6 +351,10 @@ export default function RoutePlanner() {
   }, [placementMode]);
 
   // ---------- the small "name / note" popover, for both placing and editing ----------
+  // Set right before opening the popover, cleared once the auto-focus effect
+  // below has actually run — see the note on that effect for why this exists.
+  const popoverJustOpenedRef = useRef(false);
+
   function openCustomPopover(lngLat, editStop) {
     const map = mapRef.current;
     if (!map) return;
@@ -277,18 +374,30 @@ export default function RoutePlanner() {
     map.on('move', updatePos);
 
     const point = map.project(lngLat);
+    popoverJustOpenedRef.current = true;
     setPopover({
       screen: { x: point.x, y: point.y },
       lat: lngLat.lat,
       lng: lngLat.lng,
       editId: editStop ? editStop.id : null,
       name: editStop ? editStop.name : '',
-      note: editStop ? editStop.note : '',
+      note: editStop ? editStop.note || '' : '',
     });
   }
 
+  // Bug fix: this used to run on every `popover` change, not just when the
+  // popover first opened — and since typing in *either* field replaces the
+  // whole `popover` object (new reference), every keystroke re-triggered it.
+  // That was harmless while typing the name (already focused there) but
+  // yanked focus back to the name field on every single keystroke typed
+  // into the note field, making it effectively impossible to type a note.
+  // `popoverJustOpenedRef` makes this fire only once, right after the
+  // popover actually opens.
   useEffect(() => {
-    if (popover) setTimeout(() => nameInputRef.current?.focus(), 0);
+    if (popover && popoverJustOpenedRef.current) {
+      popoverJustOpenedRef.current = false;
+      setTimeout(() => nameInputRef.current?.focus(), 0);
+    }
   }, [popover]);
 
   const closePopover = () => {
@@ -337,6 +446,59 @@ export default function RoutePlanner() {
     map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 700 });
   };
 
+  // ---------- "start from my current location" ----------
+  const toggleStartFromLocation = () => {
+    if (startFromLocation) {
+      setStartFromLocation(false);
+      setMyLocation(null);
+      if (myLocationMarkerRef.current) {
+        myLocationMarkerRef.current.remove();
+        myLocationMarkerRef.current = null;
+      }
+      return;
+    }
+    if (!navigator.geolocation) {
+      showToast('Geolocation is not supported by this browser.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setLocating(false);
+        setMyLocation(loc);
+        setStartFromLocation(true);
+
+        const map = mapRef.current;
+        if (map) {
+          if (myLocationMarkerRef.current) myLocationMarkerRef.current.remove();
+          const el = document.createElement('div');
+          el.className = 'user-location';
+          el.innerHTML = '<div class="pulse"></div><div class="dot"></div>';
+          myLocationMarkerRef.current = new maplibregl.Marker({ element: el }).setLngLat([loc.lng, loc.lat]).addTo(map);
+        }
+      },
+      () => {
+        setLocating(false);
+        showToast('Could not get your location — check browser permissions.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  // ---------- "route via metro stations" ----------
+  const toggleViaStations = async () => {
+    const next = !viaStations;
+    setViaStations(next);
+    if (next && stationList === null && !stationsLoading) {
+      setStationsLoading(true);
+      const list = await fetchStations();
+      setStationList(list);
+      setStationsLoading(false);
+      if (list.length === 0) showToast('Could not load metro/station data right now.');
+    }
+  };
+
   // ---------- saved routes: save / load / delete ----------
   const openSaveModal = () => {
     setSaveModal({ name: activeRoute ? activeRoute.name : '' });
@@ -351,8 +513,9 @@ export default function RoutePlanner() {
     if (!saveModal || !saveModal.name.trim()) return;
     const name = saveModal.name.trim();
     saveRoute(name);
-    clearRoute(); // saved — the workspace is free for the next route by default
-    showToast(`Saved “${name}”. Ready for your next route.`);
+    // Workspace is left as-is on purpose — saving just checkpoints the
+    // current route under a name; use "+ New" to start a fresh one.
+    showToast(`Saved “${name}”.`);
     setSaveModal(null);
   };
 
@@ -360,7 +523,6 @@ export default function RoutePlanner() {
     if (!saveModal || !saveModal.name.trim()) return;
     const name = saveModal.name.trim();
     saveRoute(name, { asNew: true });
-    clearRoute();
     showToast(`Saved “${name}” as a new route.`);
     setSaveModal(null);
   };
@@ -380,6 +542,19 @@ export default function RoutePlanner() {
     flyToFitLocs(locs);
     showToast(`Loaded “${route.name}”.`);
     if (isMobileViewport()) setSheetOpen(true); // they'll want to see what just loaded
+  };
+
+  // Forking loads a saved route's stops as a fresh, unsaved working route —
+  // deliberately detached (no activeRouteId), so the eventual "Save route"
+  // can only create a new entry, never silently overwrite the original.
+  const handleForkRoute = (id) => {
+    const route = savedRoutes.find((r) => r.id === id);
+    if (!route) return;
+    const name = forkRoute(id);
+    const locs = route.stops.map((s) => resolveStop(s)).filter(Boolean);
+    flyToFitLocs(locs);
+    showToast(`Forked “${name}” — make your changes, then save it under a new name.`);
+    if (isMobileViewport()) setSheetOpen(true);
   };
 
   const handleDeleteRoute = (id, name) => {
@@ -478,6 +653,50 @@ export default function RoutePlanner() {
               New
             </button>
           </div>
+
+          <div
+            className="toggle-row route-location-toggle"
+            role="switch"
+            aria-checked={startFromLocation}
+            aria-label="Start the route from my current location"
+            tabIndex={0}
+            onClick={toggleStartFromLocation}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleStartFromLocation())}
+          >
+            <span>{locating ? 'Locating…' : 'Start from my location'}</span>
+            <div className={`switch${startFromLocation ? ' on' : ''}`} aria-hidden="true"></div>
+          </div>
+
+          <div
+            className="toggle-row route-location-toggle"
+            role="switch"
+            aria-checked={viaStations}
+            aria-label="Route via nearby metro stations, where practical"
+            tabIndex={0}
+            onClick={toggleViaStations}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleViaStations())}
+          >
+            <span>{stationsLoading ? 'Loading stations…' : 'Route via metro stations'}</span>
+            <div className={`switch${viaStations ? ' on' : ''}`} aria-hidden="true"></div>
+          </div>
+          {viaStations && stationList && stationList.length === 0 && (
+            <p className="route-save-hint">No metro/station data available right now.</p>
+          )}
+
+          {routeResult.status !== 'idle' && (
+            <p className={`route-info route-info-${routeResult.status === 'loading' ? 'loading' : routeResult.source}`}>
+              {routeResult.status === 'loading' && 'Calculating the shortest path…'}
+              {routeResult.status === 'ok' &&
+                routeResult.source === 'osrm' &&
+                `${(routeResult.distanceMeters / 1000).toFixed(1)} km · about ${Math.max(
+                  1,
+                  Math.round(routeResult.durationSeconds / 60)
+                )} min by road${routeStations.length > 0 ? ` · via ${routeStations.map((s) => s.name).join(', ')}` : ''}`}
+              {routeResult.status === 'ok' &&
+                routeResult.source === 'straight-line' &&
+                'Road routing is unavailable right now — showing a straight-line path instead.'}
+            </p>
+          )}
 
           <div className="route-stop-list">
             {resolvedStops.length === 0 && (
@@ -602,7 +821,7 @@ export default function RoutePlanner() {
               </svg>
               {activeRouteId ? 'Update saved route' : 'Save route'}
             </button>
-            <p className="route-save-hint">Saving clears the workspace so you can start your next route.</p>
+            <p className="route-save-hint">Saving keeps your stops here — start a new route with “+ New”.</p>
           </div>
 
           <div className="route-saved">
@@ -623,6 +842,18 @@ export default function RoutePlanner() {
                       <span className="route-saved-sub">
                         {r.stops.length} stop{r.stops.length === 1 ? '' : 's'}
                       </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="route-stop-edit"
+                      aria-label={`Fork ${r.name} into a new route`}
+                      title="Fork: start a new route from a copy of this one"
+                      onClick={() => handleForkRoute(r.id)}
+                    >
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <rect x="9" y="9" width="12" height="12" rx="2" />
+                        <path d="M6 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V6" />
+                      </svg>
                     </button>
                     <button
                       type="button"
