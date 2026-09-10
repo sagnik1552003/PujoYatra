@@ -7,6 +7,7 @@ import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getRouteGeometry } from '../lib/routeGeometry.js';
 import { fetchStations, insertNearbyStations } from '../lib/stations.js';
 import { buildShareUrl, decodeShareStops } from '../lib/shareRoute.js';
+import { geocodeAddress } from '../lib/geocode.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
 
 const ROUTE_SRC = 'route-line-src';
@@ -126,6 +127,11 @@ export default function RoutePlanner() {
   const [addStopQuery, setAddStopQuery] = useState('');
   const [placementMode, setPlacementMode] = useState('idle'); // idle | custom
   const [popover, setPopover] = useState(null); // { screen:{x,y}, lat, lng, editId, name, note }
+
+  // ---------- custom stop by address, an alternative to clicking the map ----------
+  const [addressQuery, setAddressQuery] = useState('');
+  const [addressResults, setAddressResults] = useState(null); // null = no search run yet; [] = ran, no matches
+  const [addressSearching, setAddressSearching] = useState(false);
   const [dragIndex, setDragIndex] = useState(null);
   const [toast, setToast] = useState('');
   const [saveModal, setSaveModal] = useState(null); // { name } while open, else null
@@ -188,6 +194,34 @@ export default function RoutePlanner() {
   // so it loads straight in; otherwise it asks first — same "never
   // silently clobber the working route" rule the rest of this file follows
   // for load/fork/save.
+  // A share link opened as the very first thing on a fresh page load runs
+  // this effect before the map-init effect further down has even created
+  // `mapRef.current` (React fires effects in declaration order, and that
+  // one is declared later in this file) — so fitBounds/flyTo has nothing to
+  // act on yet. Queues the fit instead of dropping it; the mapReady effect
+  // right below applies it as soon as the map actually exists and has
+  // finished loading.
+  const pendingFitRef = useRef(null);
+  const flyToFitLocsWhenReady = (locs) => {
+    const map = mapRef.current;
+    if (!map) {
+      pendingFitRef.current = locs;
+      return;
+    }
+    if (map.loaded()) {
+      flyToFitLocs(locs);
+    } else {
+      map.once('load', () => flyToFitLocs(locs));
+    }
+  };
+  useEffect(() => {
+    if (mapReady && pendingFitRef.current) {
+      flyToFitLocs(pendingFitRef.current);
+      pendingFitRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapReady]);
+
   const shareParam = searchParams.get('share');
   useEffect(() => {
     if (!shareParam) return;
@@ -198,6 +232,7 @@ export default function RoutePlanner() {
     }
     if (stopsRef.current.length === 0) {
       importStops(decoded);
+      flyToFitLocsWhenReady(decoded.map((s) => resolveStop(s)).filter(Boolean));
       clearShareParam();
     } else {
       setPendingShare(decoded);
@@ -206,7 +241,10 @@ export default function RoutePlanner() {
   }, [shareParam]);
 
   const handleAcceptSharedRoute = () => {
-    if (pendingShare) importStops(pendingShare);
+    if (pendingShare) {
+      importStops(pendingShare);
+      flyToFitLocsWhenReady(pendingShare.map((s) => resolveStop(s)).filter(Boolean));
+    }
     setPendingShare(null);
     clearShareParam();
   };
@@ -487,7 +525,10 @@ export default function RoutePlanner() {
   // below has actually run — see the note on that effect for why this exists.
   const popoverJustOpenedRef = useRef(false);
 
-  function openCustomPopover(lngLat, editStop) {
+  // `presetName` seeds the Name field for a fresh (non-edit) popover — used
+  // by the "enter an address" flow to suggest the matched address as the
+  // stop's name, still fully editable before saving.
+  function openCustomPopover(lngLat, editStop, presetName = '') {
     const map = mapRef.current;
     if (!map) return;
 
@@ -512,7 +553,7 @@ export default function RoutePlanner() {
       lat: lngLat.lat,
       lng: lngLat.lng,
       editId: editStop ? editStop.id : null,
-      name: editStop ? editStop.name : '',
+      name: editStop ? editStop.name : presetName,
       note: editStop ? editStop.note || '' : '',
     });
   }
@@ -528,7 +569,10 @@ export default function RoutePlanner() {
   useEffect(() => {
     if (popover && popoverJustOpenedRef.current) {
       popoverJustOpenedRef.current = false;
-      setTimeout(() => nameInputRef.current?.focus(), 0);
+      setTimeout(() => {
+        nameInputRef.current?.focus();
+        nameInputRef.current?.select(); // pre-filled (address flow) or not, a no-op-safe touch either way
+      }, 0);
     }
   }, [popover]);
 
@@ -556,6 +600,33 @@ export default function RoutePlanner() {
       showToast('Custom stop added.');
     }
     closePopover();
+  };
+
+  // ---------- custom stop by address — the alternative to clicking the map ----------
+  // Guards a search issued while a slower/earlier one is still in flight
+  // from overwriting a newer result, same race-guard spirit as
+  // routeRequestIdRef for renderRoute()'s OSRM calls.
+  const addressRequestIdRef = useRef(0);
+
+  const handleAddressSearch = async () => {
+    const q = addressQuery.trim();
+    if (!q) return;
+    const requestId = ++addressRequestIdRef.current;
+    setAddressSearching(true);
+    const results = await geocodeAddress(q);
+    if (requestId !== addressRequestIdRef.current) return; // a newer search superseded this one
+    setAddressSearching(false);
+    setAddressResults(results);
+  };
+
+  const handlePickAddressResult = (result) => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (placementMode !== 'idle') setPlacementMode('idle'); // this replaces click-to-place, not alongside it
+    map.flyTo({ center: [result.lng, result.lat], zoom: Math.max(map.getZoom(), 14), essential: true });
+    openCustomPopover({ lat: result.lat, lng: result.lng }, null, result.shortLabel);
+    setAddressResults(null);
+    setAddressQuery('');
   };
 
   const flyToStop = (loc) => {
@@ -992,6 +1063,50 @@ export default function RoutePlanner() {
               </svg>
               Place custom stop
             </button>
+
+            <div className="route-address-divider">
+              <span>or</span>
+            </div>
+
+            <form
+              className="route-address-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAddressSearch();
+              }}
+            >
+              <input
+                type="text"
+                placeholder="Enter an address…"
+                value={addressQuery}
+                onChange={(e) => {
+                  setAddressQuery(e.target.value);
+                  setAddressResults(null);
+                }}
+              />
+              <button type="submit" disabled={!addressQuery.trim() || addressSearching}>
+                {addressSearching ? 'Finding…' : 'Find'}
+              </button>
+            </form>
+            {addressResults && (
+              <div className="route-search-results">
+                {addressResults.length === 0 ? (
+                  <p className="route-empty">No matches — try a more specific address.</p>
+                ) : (
+                  addressResults.map((r, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      className="route-search-item"
+                      title={r.label}
+                      onClick={() => handlePickAddressResult(r)}
+                    >
+                      <span className="route-search-item-name">{r.shortLabel}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
           <div className="route-save-row">

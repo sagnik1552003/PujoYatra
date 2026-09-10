@@ -913,10 +913,14 @@ select option{
 .route-pin.custom .route-pin-badge{background:var(--panel-solid); border-color:var(--vermilion);}
 .route-pin.custom .route-pin-number{color:var(--vermilion);}
 
-/* the plain pandal dots reused on the route page's own map */
+/* the plain pandal dots reused on the route page's own map. Once a pandal
+   is actually in the route, its numbered .route-pin teardrop is drawn at
+   the exact same coordinate (see renderRoute() in RoutePlanner.jsx) — left
+   showing, the round dot and the teardrop stacked on each other read as a
+   messy double marker, so the plain dot hides itself entirely and the
+   numbered pin becomes the sole marker for that stop. */
 .pandal-pin.route-page-pandal{opacity:0.85;}
-.pandal-pin.route-page-pandal.in-route{opacity:1;}
-.pandal-pin.route-page-pandal.in-route .pin-photo{outline:2px solid var(--gold); outline-offset:1.5px;}
+.pandal-pin.route-page-pandal.in-route{display:none;}
 
 /* a station inserted onto a leg by "route via metro stations" — smaller and
    quieter than a route-pin on purpose: the user didn't add this stop, it's
@@ -1155,7 +1159,10 @@ select option{
 }
 .route-search-item:last-child{border-bottom:none;}
 .route-search-item:hover{background:rgba(226,161,33,0.08);}
-.route-search-item-name{display:block; font-size:12.5px; color:var(--ink); font-family:'Hind Siliguri',sans-serif;}
+.route-search-item-name{
+  display:block; min-width:0; font-size:12.5px; color:var(--ink); font-family:'Hind Siliguri',sans-serif;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
 .route-search-item-sub{display:block; font-size:10.5px; color:var(--ink-dim);}
 .route-search-item.added{opacity:0.65;}
 .route-search-item-check{color:var(--gold-ink); font-weight:700; flex-shrink:0;}
@@ -1167,6 +1174,38 @@ select option{
 }
 .route-custom-btn:hover{background:color-mix(in srgb, var(--vermilion-soft) 60%, var(--vermilion) 20%);}
 .route-custom-btn:active{transform:scale(0.97);}
+
+/* "place custom stop" (click the map) vs. "enter an address" (geocode via
+   Nominatim, see lib/geocode.js) are two ways to the same result — a thin
+   rule + centered "or" between the two, not two competing buttons stacked
+   with no relationship shown between them. */
+.route-address-divider{
+  display:flex; align-items:center; gap:10px; margin:10px 0;
+  color:var(--ink-dim); font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em;
+}
+.route-address-divider::before, .route-address-divider::after{
+  content:''; flex:1; height:1px; background:var(--line);
+}
+.route-address-row{display:flex; gap:6px;}
+.route-address-row input{
+  flex:1; min-width:0;
+  background:var(--glass-light); border:1px solid var(--line); border-radius:var(--r-sm);
+  color:var(--ink); padding:9px 10px; font-family:'Hind Siliguri',sans-serif; font-size:13px;
+  outline:none; transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.route-address-row input::placeholder{color:var(--ink-dim);}
+.route-address-row input:focus-visible{
+  border-color:var(--vermilion); box-shadow:0 0 0 3px var(--vermilion-soft);
+}
+.route-address-row button{
+  flex-shrink:0; padding:9px 14px; border-radius:var(--r-sm);
+  background:var(--ink); color:var(--panel-solid); border:1px solid var(--ink);
+  font-size:12.5px; font-family:'Hind Siliguri',sans-serif; cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.route-address-row button:hover:not(:disabled){background:var(--vermilion); border-color:var(--vermilion);}
+.route-address-row button:active:not(:disabled){transform:scale(0.96);}
+.route-address-row button:disabled{opacity:0.4; cursor:not-allowed;}
 
 /* active saved-route name, shown under "YOUR ROUTE" once one is loaded */
 .route-active-name{
