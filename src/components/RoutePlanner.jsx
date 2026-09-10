@@ -587,7 +587,7 @@ export default function RoutePlanner() {
           main map page's overlay header, and an element-type selector like
           that applies to any <header> on any page, not just that one. */}
       <div className="route-topbar">
-        <Link to="/explore" className="route-back" aria-label="Back to the map">
+        <Link to="/" className="route-back" aria-label="Back to home">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

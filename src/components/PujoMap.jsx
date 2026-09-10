@@ -743,7 +743,12 @@ export default function PujoMap() {
       <header>
         <div className="header-inner">
           <div className="brand">
-            <h1>Pujo Yatra</h1>
+            <Link to="/" className="brand-back" aria-label="Back to home">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <h1>Pujo Yatra</h1>
+            </Link>
             <span className="count" id="headerCount">{PANDALS.length} pandals</span>
           </div>
           <button

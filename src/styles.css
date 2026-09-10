@@ -209,6 +209,19 @@ header::before{
    one tight group at the right edge, instead of getting spread out with an
    even gap between each item. */
 .brand{display:flex; align-items:baseline; gap:11px; margin-right:auto;}
+/* wraps the back arrow + title as one link back to "/" (the landing page) —
+   same "icon + wordmark, both clickable" pattern as .route-back on the
+   route planner's topbar. */
+.brand-back{
+  display:inline-flex; align-items:center; gap:7px;
+  color:var(--ink); text-decoration:none;
+  padding:4px 8px 4px 4px; margin:-4px -8px -4px -4px;
+  border-radius:var(--r-sm);
+  transition:background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.brand-back:hover{background:var(--ctrl-hover);}
+.brand-back svg{flex-shrink:0; color:var(--ink-dim); transition:color var(--dur-fast) var(--ease-out);}
+.brand-back:hover svg{color:var(--vermilion);}
 .brand h1{
   font-family:'Ananda Neptouch 2', 'Tiro Bangla', serif;
   font-size:clamp(20px,2.2vw,27px); font-weight:400; letter-spacing:-0.01em;
