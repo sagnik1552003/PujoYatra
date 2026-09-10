@@ -6,13 +6,26 @@
    layout via a body class rather than touching styles.css's
    shared html/body/#root rules.
    ============================================================ */
+/* Both <html> and <body> need the override — the base rule locks
+   `overflow:hidden` on both. Deliberately *not* giving body its own
+   `overflow-y:auto` on top of that: with both html and body released to
+   plain `overflow:visible; height:auto`, the page scrolls the ordinary
+   way every ordinary webpage does (ICB/viewport-level scrolling), which
+   is what makes position:sticky in the hero (see .hero-wrap below) pin
+   correctly. Making body itself a *second*, separate scroll container
+   here was tried and broke the hero's sticky pin — it and the real page
+   scroll ended up tracking different scroll positions. */
+html.landing-scroll,
 body.landing-scroll,
 body.landing-scroll #root {
   height: auto;
   overflow: visible;
 }
-body.landing-scroll {
-  overflow-y: auto;
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
 /* ---------- 21. design tokens ----------
@@ -55,10 +68,21 @@ body.landing-scroll {
 }
 .chapters li.reveal { transition-delay: calc(var(--i, 0) * 60ms); }
 
+/* ---------- horizontal reveal variants ----------
+   Same .reveal/.in-view machinery (useScrollReveal only ever queries
+   `.reveal`), these just override the axis: slide in from the side
+   instead of rising. Used across the below-the-fold sections so the page
+   doesn't read as the same up-and-fade motion everywhere. */
+.reveal-left { transform: translateX(-42px); }
+.reveal-right { transform: translateX(42px); }
+.reveal-left.in-view,
+.reveal-right.in-view { transform: translateX(0); }
+
 /* ============================================================
    01 — hero: full-viewport split composition
    ============================================================ */
 .hero {
+  position: relative;
   min-height: 100svh;
   box-sizing: border-box;
   display: grid;
@@ -69,6 +93,7 @@ body.landing-scroll {
   background: var(--land-night);
   color: var(--land-ivory);
   isolation: isolate;
+  overflow: hidden;
 }
 
 /* subtle repeating alpona-style motif + grain — texture, not a gradient */
@@ -158,16 +183,34 @@ body.landing-scroll {
   min-height: 0;
 }
 
-.hero-main { position: relative; padding-top: clamp(8px, 3vh, 28px); }
+.hero-main {
+  position: relative; padding-top: clamp(8px, 3vh, 28px);
+  --hero-headline-size: clamp(40px, 6.6vw, 88px);
+}
 .hero-eyebrow {
   font-family: 'Tiro Bangla', serif; font-size: clamp(16px, 1.8vw, 21px); font-weight: 400;
   color: var(--gold-soft, var(--gold)); margin: 0 0 10px;
 }
-.hero-headline {
-  font-family: var(--land-font-display); font-weight: 400; text-transform: uppercase;
-  font-size: clamp(40px, 6.6vw, 88px); line-height: 0.94; letter-spacing: -0.005em;
-  margin: 0; color: var(--land-ivory);
+/* Reserves the full 3-line headline height so the layout never shifts as
+   frames swap — each .hero-headline is stacked on top of the others via
+   position:absolute and crossfades in/out (see CLAUDE.md gotcha #3: both
+   the entering and settled states below carry the *same* static transform
+   component, translateX is never used here, so nothing gets stripped on
+   animation end). */
+.hero-headline-stack {
+  position: relative;
+  min-height: calc(3 * var(--hero-headline-size) * 0.94);
 }
+.hero-headline {
+  position: absolute; inset: 0;
+  font-family: var(--land-font-display); font-weight: 400; text-transform: uppercase;
+  font-size: var(--hero-headline-size); line-height: 0.94; letter-spacing: -0.005em;
+  margin: 0; color: var(--land-ivory);
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 640ms var(--ease-out), transform 640ms var(--ease-out);
+}
+.hero-headline.is-active { opacity: 1; transform: translateY(0); }
+.hero-headline.is-before { opacity: 0; transform: translateY(-20px); }
 .hero-copy {
   font-family: var(--land-font-mono); font-size: 12.5px; letter-spacing: 0.03em; text-transform: uppercase;
   color: var(--land-ivory-dim); max-width: 34ch; line-height: 1.7;

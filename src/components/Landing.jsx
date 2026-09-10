@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -20,6 +20,60 @@ const SHOWCASE_NAMES = [
 ];
 
 const HERO_IMAGE_SRC = '/images/pujo-hero.jpg';
+
+// The hero's headline loops through these continuously (see
+// useHeroHeadlineLoop below) — real product messaging, not filler, each one
+// a genuine facet of what the app does. Every entry is three lines so the
+// headline's reserved layout space never shifts as it switches.
+const HERO_HEADLINES = [
+  ['Find the', 'pandals worth', 'walking for'],
+  ['Build your', 'own Pujo', 'route'],
+  ["Walk into", "the city's", 'biggest night'],
+];
+
+// Drives the hero headline's looped crossfade: on a fixed interval it
+// advances to the next frame, wrapping back to 0 after the last — an
+// endless loop, not a one-shot. Returns both the active frame and the one
+// that was active just before it, so the outgoing frame can be told apart
+// from frames that were never shown yet (see .hero-headline.is-before in
+// styles.landing.css) — this also makes the wrap-around from the last
+// frame back to the first read the same as every other transition instead
+// of jumping backwards.
+// Paused under prefers-reduced-motion (holds frame 0, never loops) and
+// while the tab is hidden, so it doesn't run in the background.
+function useHeroHeadlineLoop(frameCount, intervalMs = 4200) {
+  const [frames, setFrames] = useState({ active: 0, before: -1 });
+
+  useEffect(() => {
+    if (frameCount <= 1) return undefined;
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionMq.matches) return undefined;
+
+    let id = null;
+    const tick = () => {
+      setFrames((f) => ({ before: f.active, active: (f.active + 1) % frameCount }));
+    };
+    const start = () => {
+      if (id === null) id = window.setInterval(tick, intervalMs);
+    };
+    const stop = () => {
+      if (id !== null) {
+        window.clearInterval(id);
+        id = null;
+      }
+    };
+    const onVisibility = () => (document.hidden ? stop() : start());
+
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [frameCount, intervalMs]);
+
+  return frames;
+}
 
 // Reveals children with a fade/rise the first time they scroll into view.
 function useScrollReveal(rootRef) {
@@ -156,10 +210,23 @@ export default function Landing() {
   const navigate = useNavigate();
   const { savedRoutes, loadRoute } = useRoute();
   useScrollReveal(rootRef);
+  const { active: activeHeadline, before: beforeHeadline } = useHeroHeadlineLoop(HERO_HEADLINES.length);
 
   useEffect(() => {
+    // The rest of the app is a fixed, non-scrolling viewport (see
+    // styles.css's shared html/body/#root rules) — only <html> itself is
+    // ever the scrolling root, so lifting the lock on <body> alone left
+    // <html>'s own `overflow:hidden` clipping everything past the first
+    // screen on every device (confirmed with real wheel/touch input, not
+    // just scrollIntoView — that API scrolls programmatically even through
+    // overflow:hidden, which is what made this look fine in a quick check).
+    // Both elements need the override for scrolling to actually work.
+    document.documentElement.classList.add('landing-scroll');
     document.body.classList.add('landing-scroll');
-    return () => document.body.classList.remove('landing-scroll');
+    return () => {
+      document.documentElement.classList.remove('landing-scroll');
+      document.body.classList.remove('landing-scroll');
+    };
   }, []);
 
   const areaCount = useMemo(() => new Set(PANDALS.map((p) => p.ar)).size, []);
@@ -197,13 +264,26 @@ export default function Landing() {
         <div className="hero-content">
           <div className="hero-main">
             <p className="hero-eyebrow reveal">পুজো আসছে।</p>
-            <h1 className="hero-headline reveal">
-              Find the
-              <br />
-              pandals worth
-              <br />
-              walking for
-            </h1>
+            {/* Real heading for assistive tech / SEO — one, static, never
+                animated. The cycling frames below are purely decorative
+                (aria-hidden), so screen readers get the primary headline
+                once instead of three shuffling h1s. */}
+            <h1 className="sr-only">{HERO_HEADLINES[0].join(' ')}.</h1>
+            <div className="hero-headline-stack reveal" aria-hidden="true">
+              {HERO_HEADLINES.map((lines, i) => (
+                <p
+                  key={i}
+                  className={`hero-headline${i === activeHeadline ? ' is-active' : i === beforeHeadline ? ' is-before' : ''}`}
+                >
+                  {lines.map((line, li) => (
+                    <Fragment key={li}>
+                      {line}
+                      {li < lines.length - 1 && <br />}
+                    </Fragment>
+                  ))}
+                </p>
+              ))}
+            </div>
             <p className="hero-copy reveal">
               Explore Kolkata's pandals. Build your own Pujo route.
             </p>
@@ -289,7 +369,7 @@ export default function Landing() {
             night takes you.
           </p>
         </div>
-        <div className="map-preview-frame reveal">
+        <div className="map-preview-frame reveal reveal-left">
           <MapPreview />
           <Link to="/explore" className="map-preview-cta">
             Open the full map
@@ -303,22 +383,22 @@ export default function Landing() {
       {/* ---------- 03 — chapters: discovery -> context -> journey -> experience ---------- */}
       <section className="section-chapters">
         <ol className="chapters">
-          <li className="reveal" style={{ '--i': 0 }}>
+          <li className="reveal reveal-left" style={{ '--i': 0 }}>
             <span className="chapter-num">01</span>
             <h3>Find your next pandal.</h3>
             <p>Filter by area, by marquee big-ticket pujas, or by quiet bonedi family traditions.</p>
           </li>
-          <li className="reveal" style={{ '--i': 1 }}>
+          <li className="reveal reveal-right" style={{ '--i': 1 }}>
             <span className="chapter-num">02</span>
             <h3>Know what you're walking into.</h3>
             <p>See the neighbourhood, the type of puja, and what's nearby — food, pharmacies, the nearest metro.</p>
           </li>
-          <li className="reveal" style={{ '--i': 2 }}>
+          <li className="reveal reveal-left" style={{ '--i': 2 }}>
             <span className="chapter-num">03</span>
             <h3>Turn a list into a route.</h3>
             <p>Pick the pandals you care about. Reorder them, drop a custom stop, and let the road decide the order.</p>
           </li>
-          <li className="reveal" style={{ '--i': 3 }}>
+          <li className="reveal reveal-right" style={{ '--i': 3 }}>
             <span className="chapter-num">04</span>
             <h3>Make the city your itinerary.</h3>
             <p>One night, one plan — from your first pandal to your last, with the walk between them mapped out.</p>
@@ -334,7 +414,7 @@ export default function Landing() {
         </div>
         <ul className="showcase-list">
           {showcase.map((p, i) => (
-            <li key={p.n} className="showcase-item reveal">
+            <li key={p.n} className={`showcase-item reveal ${i % 2 === 0 ? 'reveal-left' : 'reveal-right'}`}>
               <span className="showcase-index">{String(i + 1).padStart(2, '0')}</span>
               <div className="showcase-mark" aria-hidden="true">
                 <span className={`pin-photo${p.b ? ' showcase-mark-bonedi' : ''}`}></span>
