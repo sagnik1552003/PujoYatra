@@ -604,9 +604,9 @@ select option{
 @keyframes suggest-spin{to{transform:rotate(360deg);}}
 
 /* ---------- markers: the badge artwork itself, as a round marker ----------
-   public/images/pandal-marker.png fills the circle below by default;
+   public/images/durga-face.png fills the circle below by default;
    plain Sarbojanin pins (no .marquee, no .bonedi) get the dedicated
-   pandal-marker(black).png instead, via the more specific rule below. */
+   durga-face(black).png instead, via the more specific rule below. */
 .pandal-pin{
   /* No `position` or `transform` here: MapLibre applies `.maplibregl-marker`
      directly to this element (not a wrapper) for BOTH — position:absolute
@@ -630,7 +630,7 @@ select option{
   /* the artwork is a solid square (no transparency), so `cover` fills the
      marker edge-to-edge; `--panel-solid` only ever shows through if the
      file is missing. */
-  background:var(--panel-solid) url('/images/pandal-marker.png') center/cover no-repeat;
+  background:var(--panel-solid) url('/images/durga-face.png') center/cover no-repeat;
   border:2px solid var(--ink);
   box-shadow:var(--shadow-sm);
   transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
@@ -638,7 +638,7 @@ select option{
 /* plain Sarbojanin pins (no marquee/bonedi modifier) use the black-bg
    variant of the artwork instead of the default maroon one */
 .pandal-pin:not(.marquee):not(.bonedi) .pin-photo{
-  background-image:url('/images/pandal-marker(black).png');
+  background-image:url('/images/durga-face(black).png');
 }
 .pandal-pin.marquee .pin-body{transform:scale(1.18);}
 .pandal-pin.marquee:hover .pin-body{transform:scale(1.32);}

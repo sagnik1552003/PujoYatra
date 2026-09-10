@@ -62,10 +62,10 @@ src/
 `@font-face`, with Tiro Bangla / Hind Siliguri / JetBrains Mono fallbacks —
 same stack used everywhere, don't introduce a second font family.
 
-`public/images/pandal-marker.png` / `pandal-marker(black).png` — the badge
+`public/images/durga-face.png` / `durga-face(black).png` — the badge
 artwork used directly as the circular pandal marker (no pin/teardrop shape
 for regular pandals — that was a deliberate simplification from an earlier
-pin-based design).
+pin-based design), and as the site favicon (`index.html`).
 
 ## State & persistence
 
