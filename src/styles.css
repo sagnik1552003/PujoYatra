@@ -60,10 +60,19 @@
   --line-strong:rgba(28,23,18,0.22);
   --ctrl-hover:#f6efe0;
 
-  /* ---- glass: two material weights (Apple's "material weight encodes
-     hierarchy") — heavier `--panel` for structural surfaces (filter panel,
-     popups, stats), lighter+brighter `--glass-light` for the interactive
-     chips that float on top of them (buttons, search, select) ---- */
+  /* ---- three-tier material system ----
+     1. STRUCTURAL surfaces — the filter panel, the route sidebar, the
+        route topbar — are the app's furniture: opaque `--panel-solid`,
+        a real border, a grounded shadow. They don't float, they sit.
+     2. FLOATING CHIPS — search, theme toggle, panel toggle, zoom/locate —
+        small controls that hover directly on the map surface. Light glass
+        (`--glass-light`) so the map's color still breathes through them.
+     3. TRANSIENT overlays — popups, modals, toasts, banners, popovers —
+        genuinely ephemeral, appear/disappear at arbitrary map points.
+        Strong glass (`--panel`) so they read as floating above everything.
+     Glass is reserved for tiers 2 & 3 on purpose — a structural surface
+     that's also glass has nothing to contrast against, which is how an
+     interface ends up "glassmorphism everywhere" instead of having depth. */
   --glass-strong-blur:20px;
   --glass-light:rgba(255,253,248,0.55);
   --glass-light-blur:14px;
@@ -293,7 +302,16 @@ header::before{
 .panel-toggle:active{transform:scale(0.93);}
 .panel-toggle:focus-visible{outline:2px solid var(--vermilion); outline-offset:2px;}
 .panel-toggle svg{transition:transform var(--dur-base) var(--ease-out);}
-.panel-toggle.open svg{transform:rotate(180deg);}
+/* a small overshoot on the way to 180° reads as a deliberate flick rather
+   than a flat toggle — full static transform in both from/to per the
+   fill-mode gotcha (an animation that omits it on `to` strips it for good
+   once it finishes, since this element gets no other transform). */
+.panel-toggle.open svg{animation:chevron-flip var(--dur-base) var(--ease-out) both;}
+@keyframes chevron-flip{
+  from{transform:rotate(0deg);}
+  60%{transform:rotate(200deg);}
+  to{transform:rotate(180deg);}
+}
 
 /* dims the map behind the mobile filter sheet; inert on desktop */
 .scrim{
@@ -373,26 +391,31 @@ header::before{
    sheet further down (max-width:640px block) and is untouched. */
 .panel{
   position:absolute; top:146px; left:24px; z-index:900;
-  background:var(--panel);
-  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
-  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  /* structural surface — tier 1 of the material system above: opaque, not
+     glass. It sits next to the map rather than floating on it. */
+  background:var(--panel-solid);
   border:1px solid var(--line);
-  border-top-color:var(--glass-edge);
   border-radius:var(--r-lg);
   padding:16px 16px 14px;
   width:222px;
-  box-shadow:var(--shadow-lg);
+  box-shadow:var(--shadow-sm);
   max-height:calc(100vh - 230px);
   overflow-y:auto;
-  transform:translateX(calc(-100% - 24px));
-  transition:transform var(--dur-slow) var(--ease-drawer);
+  transform:translateX(calc(-100% - 24px)) scale(0.97);
+  transform-origin:left center;
+  transition:transform var(--dur-slow) var(--ease-drawer), box-shadow var(--dur-slow) var(--ease-out);
   pointer-events:none;
   /* Firefox's two-value scrollbar styling */
   scrollbar-width:thin;
   scrollbar-color:var(--line-strong) transparent;
 }
 .panel.open{
-  transform:translateX(0);
+  /* the scale settling to 1 alongside the slide, plus the shadow growing
+     from sm to lg only once it's actually in view, is what makes this read
+     as a panel with physical weight lifting into place rather than a flat
+     visibility toggle. */
+  transform:translateX(0) scale(1);
+  box-shadow:var(--shadow-lg);
   pointer-events:auto;
 }
 /* Chromium/Safari scrollbar — thin, rounded, and tinted with the same ink
@@ -894,9 +917,10 @@ select option{
 .route-topbar{
   display:flex; align-items:center; gap:16px; flex-shrink:0;
   padding:14px 20px; border-bottom:1px solid var(--line);
-  background:var(--panel);
-  backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
-  -webkit-backdrop-filter:blur(var(--glass-strong-blur)) saturate(160%);
+  /* structural, like .panel — nothing sits behind this bar in the layout
+     (it's stacked above .route-body, not floating over the map), so a
+     backdrop-filter here would have had nothing to blur. */
+  background:var(--panel-solid);
   z-index:30;
 }
 .route-back{
@@ -967,6 +991,36 @@ select option{
 }
 .route-info-osrm{background:var(--gold-soft); border-color:var(--gold); color:var(--gold-ink); font-weight:600;}
 .route-info-straight-line{background:var(--vermilion-soft); border-color:var(--vermilion); color:var(--vermilion);}
+/* the only genuinely open-ended wait in the app (a network round-trip to
+   the OSRM demo router) previously had zero motion feedback — same static
+   text as every other state. A slow diagonal shimmer (cheap: background-
+   position only) plus a stepped ellipsis says "still working" without
+   competing for attention the way a spinner icon would. */
+.route-info-loading{
+  position:relative; overflow:hidden; color:var(--ink-dim);
+  background:linear-gradient(100deg, var(--glass-light) 40%, var(--ctrl-hover) 50%, var(--glass-light) 60%);
+  background-size:250% 100%;
+  animation:shimmer-sweep 1.6s linear infinite;
+}
+/* reusable trailing-dots cue for any "still working, no progress % to show"
+   text — shared by .route-info-loading above and .poi-hint.loading below
+   (the main map's POI preload has the exact same static-text gap), so the
+   app has one consistent way of saying "this is a live wait", not a
+   bespoke animation per feature. */
+.route-info-loading::after,
+.poi-hint.loading::after{
+  content:'\2026'; display:inline-block; width:1em; text-align:left; overflow:hidden;
+  vertical-align:bottom;
+  animation:ellipsis-grow 1.4s steps(4) infinite;
+}
+@keyframes shimmer-sweep{
+  from{background-position:100% 0;}
+  to{background-position:-100% 0;}
+}
+@keyframes ellipsis-grow{
+  0%{width:0;}
+  100%{width:1em;}
+}
 
 .route-stop-list{padding:4px 10px; display:flex; flex-direction:column;}
 .route-empty{padding:22px 10px; font-size:12.5px; color:var(--ink-dim); line-height:1.5; text-align:center;}
@@ -1257,16 +1311,19 @@ select option{
 }
 
 @media (prefers-reduced-transparency: reduce){
-  .panel,.stats,header::before,.maplibregl-ctrl-attrib,
+  /* .panel and .route-topbar are already opaque (tier-1 structural
+     surfaces, no backdrop-filter) so they need no entry here anymore —
+     only the actual glass tiers (floating chips + transient overlays) do. */
+  .stats,header::before,.maplibregl-ctrl-attrib,
   .maplibregl-ctrl-group,.theme-btn,.menu-btn,.panel-toggle,#search,.search-feedback,
   select,.maplibregl-popup-content,.scrim,
   .modal-scrim,.suggest-modal,.suggest-banner,.suggest-location,.field input,.field textarea,
-  .route-topbar,.route-sidebar,.route-banner,.route-popover,.route-sheet-toggle,.route-search-results,
+  .route-sidebar,.route-banner,.route-popover,.route-sheet-toggle,.route-search-results,
   .route-name-modal{
     backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
   }
-  .panel,.stats,.maplibregl-popup-content,.suggest-modal,.suggest-banner,
-  .route-topbar,.route-banner,.route-popover,.route-sheet-toggle,.route-name-modal{background:var(--panel-solid) !important;}
+  .stats,.maplibregl-popup-content,.suggest-modal,.suggest-banner,
+  .route-banner,.route-popover,.route-sheet-toggle,.route-name-modal{background:var(--panel-solid) !important;}
   .maplibregl-ctrl-group,.theme-btn,.menu-btn,.panel-toggle,#search,.search-feedback,.suggest-location,.field input,.field textarea{background:var(--panel-solid);}
   select{background-color:var(--panel-solid);}
   .scrim{background:rgba(28,20,10,0.55);}

@@ -199,7 +199,8 @@ export default function PujoMap() {
   const [pharmacies, setPharmacies] = useState(false);
   const [stations, setStations] = useState(false);
   const [shownCount, setShownCount] = useState(PANDALS.length);
-  const [poiHint, setPoiHint] = useState('Loading restaurants, pharmacies & stations for the whole city…');
+  // trailing ellipsis is animated by .poi-hint.loading::after in CSS
+  const [poiHint, setPoiHint] = useState('Loading restaurants, pharmacies & stations for the whole city');
   const [poiHintErr, setPoiHintErr] = useState(false);
   const [poiReady, setPoiReady] = useState(false);
   const [poiStatus, setPoiStatus] = useState('');
@@ -901,7 +902,7 @@ export default function PujoMap() {
           <span>Stations / metros</span>
           <div className={`switch${stations ? ' on' : ''}`} id="stationToggle" aria-hidden="true"></div>
         </div>
-        <div className={`poi-hint${poiHintErr ? ' err' : ''}`} id="poiHint">
+        <div className={`poi-hint${poiHintErr ? ' err' : !poiReady ? ' loading' : ''}`} id="poiHint">
           {poiHint}
         </div>
 

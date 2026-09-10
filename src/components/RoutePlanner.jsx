@@ -587,7 +587,7 @@ export default function RoutePlanner() {
           main map page's overlay header, and an element-type selector like
           that applies to any <header> on any page, not just that one. */}
       <div className="route-topbar">
-        <Link to="/" className="route-back" aria-label="Back to the map">
+        <Link to="/explore" className="route-back" aria-label="Back to the map">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -685,7 +685,8 @@ export default function RoutePlanner() {
 
           {routeResult.status !== 'idle' && (
             <p className={`route-info route-info-${routeResult.status === 'loading' ? 'loading' : routeResult.source}`}>
-              {routeResult.status === 'loading' && 'Calculating the shortest path…'}
+              {/* trailing ellipsis is animated by .route-info-loading::after in CSS */}
+              {routeResult.status === 'loading' && 'Calculating the shortest path'}
               {routeResult.status === 'ok' &&
                 routeResult.source === 'osrm' &&
                 `${(routeResult.distanceMeters / 1000).toFixed(1)} km · about ${Math.max(
