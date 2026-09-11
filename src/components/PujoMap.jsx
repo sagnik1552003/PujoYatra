@@ -227,6 +227,7 @@ export default function PujoMap() {
   const toastTimerRef = useRef(null);
 
   const searchTimerRef = useRef(null);
+  const preloadPOIsRef = useRef(null); // set inside the map-init effect, callable from the retry button below
   const activePopupRef = useRef(null);
   const popupHoverTimerRef = useRef(null);
   const lastPopupCloseRef = useRef(0);
@@ -410,11 +411,21 @@ export default function PujoMap() {
         function scheduleClose() {
           clearTimeout(popupHoverTimerRef.current);
           clearTimeout(closeTimer);
+          // 200ms wasn't consistently enough: the "+ Add to Route" button is
+          // the *last* row in the popup (name → address → badges → button),
+          // and when MapLibre flips the popup to open below the marker
+          // instead of above (no room above it — e.g. markers near the top
+          // of the viewport), that button ends up furthest from the cursor's
+          // starting point, not closest. The grace period only needs to
+          // survive the trip from marker to *any* part of the popup (the
+          // popup's own mouseenter cancels this once reached), so widening
+          // it doesn't make clicking feel sluggish — it just stops
+          // intermittently closing mid-journey on the longer path.
           closeTimer = setTimeout(() => {
             popup.remove();
             if (activePopupRef.current === popup) activePopupRef.current = null;
             lastPopupCloseRef.current = Date.now();
-          }, 200);
+          }, 350);
         }
 
         if (supportsHoverRef.current) {
@@ -486,6 +497,7 @@ export default function PujoMap() {
       setPoiHintErr(false);
       setPoiReady(true);
     }
+    preloadPOIsRef.current = preloadPOIs;
 
     map.on('load', () => {
       buildMarkers();
@@ -717,6 +729,13 @@ export default function PujoMap() {
     }, 120);
   };
 
+  const handleRetryPOIs = () => {
+    if (!preloadPOIsRef.current) return;
+    setPoiHint('Loading restaurants, pharmacies & stations for the whole city');
+    setPoiHintErr(false);
+    preloadPOIsRef.current();
+  };
+
   const handleReset = () => {
     setArea('');
     setMarquee(false);
@@ -905,6 +924,11 @@ export default function PujoMap() {
         </div>
         <div className={`poi-hint${poiHintErr ? ' err' : !poiReady ? ' loading' : ''}`} id="poiHint">
           {poiHint}
+          {poiHintErr && (
+            <button type="button" className="poi-hint-retry" onClick={handleRetryPOIs}>
+              Retry
+            </button>
+          )}
         </div>
 
         <div className="legend">

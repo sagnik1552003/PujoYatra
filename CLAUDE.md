@@ -224,11 +224,17 @@ These bit us in earlier sessions. All are already fixed in the current code
    and `route-popover` each got their own dedicated keyframe rather than
    reusing an unrelated one, since the correct static transform differs.)
 
-4. **Hover-popups with interactive content need a close grace-period.** A
-   popup that floats above/beside its marker requires the cursor to cross
-   empty space to reach a button inside it — an instant `mouseleave`-closes
-   handler on the marker will close the popup before the click lands. Use a
-   `scheduleClose` timer (short grace period, e.g. 200ms) on marker
+4. **Hover-popups with interactive content need a close grace-period —
+   and it needs real headroom, not just "some" grace period.** A popup that
+   floats above/beside its marker requires the cursor to cross empty space
+   to reach a button inside it — an instant `mouseleave`-closes handler on
+   the marker will close the popup before the click lands. Use a
+   `scheduleClose` timer (grace period, currently 350ms — 200ms shipped
+   first and turned out to intermittently close mid-journey: the popup's
+   "+ Add to Route" button is the *last* row in its content, so when
+   MapLibre flips the popup to open *below* the marker instead of above —
+   e.g. markers near the top of the viewport, no room above — that button
+   ends up furthest from the cursor's starting point, not closest) on marker
    mouseleave, cancel it on mouseenter of the popup element itself, and wire
    this exactly once per popup (a `popupHoverWired`-style flag) — attaching
    it on every open leaks listeners.

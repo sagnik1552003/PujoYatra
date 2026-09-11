@@ -523,6 +523,12 @@ select option{
   margin-top:6px; line-height:1.4;
 }
 .poi-hint.err{color:var(--vermilion);}
+.poi-hint-retry{
+  display:inline; margin-left:6px; padding:0; border:none; background:none;
+  color:var(--vermilion); font-size:11px; font-weight:600; text-decoration:underline;
+  text-underline-offset:2px; cursor:pointer;
+}
+.poi-hint-retry:hover{color:color-mix(in srgb, var(--vermilion) 80%, black);}
 
 .legend{margin-top:14px; padding-top:12px; border-top:1px solid var(--line);}
 .legend-row{display:flex; align-items:center; gap:9px; font-size:12px; color:var(--ink-dim); margin-bottom:7px;}
@@ -1434,6 +1440,31 @@ select option{
   .route-sheet-toggle.open svg{transform:rotate(180deg);}
 
   .route-banner{top:70px; width:calc(100vw - 32px); justify-content:space-between;}
+
+  /* stop-list & saved-route rows: the drag handle relies on HTML5
+     drag-and-drop, which most touch browsers don't fire from a touch
+     gesture at all — hide it here (it would just be dead weight) and make
+     the reorder arrows, already the desktop fallback, the real mechanism
+     instead: a real touch target (34px) instead of the ~10px hit area
+     they get on desktop, laid out side by side rather than stacked so
+     each one gets the full height to work with. Same .route-stop-edit/
+     .route-stop-remove classes are reused by the saved-routes list's
+     fork/delete buttons below, so this covers both places at once. */
+  .route-stop{gap:2px; padding:10px 2px;}
+  .route-stop-handle{display:none;}
+  .route-stop-move{flex-direction:row; gap:2px;}
+  .route-stop-move button{
+    width:34px; height:34px; font-size:13px;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:var(--r-sm);
+  }
+  .route-stop-move button:active:not(:disabled){background:var(--ctrl-hover);}
+  .route-stop-edit,.route-stop-remove{width:34px; height:34px;}
+  .route-stop-remove{font-size:20px;}
+
+  /* same reasoning for the address/pandal search result rows — comfortable
+     row height instead of the desktop-density 8px padding. */
+  .route-search-item{padding:11px 10px;}
 }
 
 @media (prefers-reduced-transparency: reduce){
