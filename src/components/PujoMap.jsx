@@ -4,6 +4,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
+import { queryOverpass } from '../lib/overpass.js';
 import { useRoute } from '../context/RouteContext.jsx';
 
 // Bounding box of the pandal dataset, excluding the one far-flung outlier
@@ -450,45 +451,40 @@ export default function PujoMap() {
         node["station"="subway"](${bboxStr});
       );out body;`;
 
-      try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: 'data=' + encodeURIComponent(query),
-        });
-        if (!res.ok) throw new Error('bad response ' + res.status);
-        const json = await res.json();
-
-        const restaurantFC = emptyFC();
-        const pharmacyFC = emptyFC();
-        const stationFC = emptyFC();
-        json.elements.forEach((el) => {
-          if (typeof el.lat !== 'number' || typeof el.lon !== 'number') return;
-          const tags = el.tags || {};
-          const f = toFeature(el);
-          if (tags.amenity === 'restaurant') restaurantFC.features.push(f);
-          else if (tags.amenity === 'pharmacy') pharmacyFC.features.push(f);
-          else if (tags.railway === 'station' || tags.railway === 'halt' || tags.station === 'subway') {
-            stationFC.features.push(f);
-          }
-        });
-
-        // kept so the layers can be rebuilt after a theme swap re-styles the map
-        restaurantDataRef.current = restaurantFC;
-        pharmacyDataRef.current = pharmacyFC;
-        stationDataRef.current = stationFC;
-        map.getSource('restaurants-src').setData(restaurantFC);
-        map.getSource('pharmacies-src').setData(pharmacyFC);
-        map.getSource('stations-src').setData(stationFC);
-
-        setPoiHint(
-          `${restaurantFC.features.length} restaurants · ${pharmacyFC.features.length} pharmacies · ${stationFC.features.length} stations/metros loaded for the city — toggle to show.`
-        );
-        setPoiHintErr(false);
-        setPoiReady(true);
-      } catch (err) {
+      const json = await queryOverpass(query);
+      if (!json) {
         setPoiHint('Could not load restaurants, pharmacies & stations from OpenStreetMap right now.');
         setPoiHintErr(true);
+        return;
       }
+
+      const restaurantFC = emptyFC();
+      const pharmacyFC = emptyFC();
+      const stationFC = emptyFC();
+      json.elements.forEach((el) => {
+        if (typeof el.lat !== 'number' || typeof el.lon !== 'number') return;
+        const tags = el.tags || {};
+        const f = toFeature(el);
+        if (tags.amenity === 'restaurant') restaurantFC.features.push(f);
+        else if (tags.amenity === 'pharmacy') pharmacyFC.features.push(f);
+        else if (tags.railway === 'station' || tags.railway === 'halt' || tags.station === 'subway') {
+          stationFC.features.push(f);
+        }
+      });
+
+      // kept so the layers can be rebuilt after a theme swap re-styles the map
+      restaurantDataRef.current = restaurantFC;
+      pharmacyDataRef.current = pharmacyFC;
+      stationDataRef.current = stationFC;
+      map.getSource('restaurants-src').setData(restaurantFC);
+      map.getSource('pharmacies-src').setData(pharmacyFC);
+      map.getSource('stations-src').setData(stationFC);
+
+      setPoiHint(
+        `${restaurantFC.features.length} restaurants · ${pharmacyFC.features.length} pharmacies · ${stationFC.features.length} stations/metros loaded for the city — toggle to show.`
+      );
+      setPoiHintErr(false);
+      setPoiReady(true);
     }
 
     map.on('load', () => {

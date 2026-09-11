@@ -3,8 +3,12 @@
 // as routeGeometry.js — rather than reusing PujoMap.jsx's Overpass call for
 // the main map's station POI layer, so that feature (and this one) stay
 // independently safe to change; see CLAUDE.md's "don't rewrite PujoMap.jsx"
-// constraint.
+// constraint. It does share lib/overpass.js's queryOverpass() with
+// PujoMap.jsx, but that's just the raw HTTP-with-fallback-mirrors
+// transport — each file still builds its own query and processes its own
+// result independently.
 import PANDALS from '../data/pandals.json';
+import { queryOverpass } from './overpass.js';
 
 function computeBBox() {
   const cityPandals = PANDALS.filter((p) => p.ar !== 'Rest of Bengal');
@@ -37,20 +41,12 @@ export async function fetchStations() {
     node["station"="subway"](${bboxStr});
   );out body;`;
 
-  try {
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      body: 'data=' + encodeURIComponent(query),
-    });
-    if (!res.ok) throw new Error('bad response ' + res.status);
-    const json = await res.json();
-    cache = json.elements
-      .filter((el) => typeof el.lat === 'number' && typeof el.lon === 'number')
-      .map((el) => ({ lat: el.lat, lng: el.lon, name: (el.tags && el.tags.name) || 'Station' }));
-    return cache;
-  } catch {
-    return [];
-  }
+  const json = await queryOverpass(query);
+  if (!json) return [];
+  cache = json.elements
+    .filter((el) => typeof el.lat === 'number' && typeof el.lon === 'number')
+    .map((el) => ({ lat: el.lat, lng: el.lon, name: (el.tags && el.tags.name) || 'Station' }));
+  return cache;
 }
 
 function haversineMeters(a, b) {
