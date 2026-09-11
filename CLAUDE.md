@@ -10,7 +10,7 @@ what's next," see [WORKPLAN.md](./WORKPLAN.md).
 A React + Vite pandal-finder map for Kolkata Durga Puja, originally a
 single-file HTML page, ported to React. It has two pages:
 
-- **`/`** — the main map: browse/filter/search 458 pandals, nearby
+- **`/`** — the main map: browse/filter/search 464 pandals, nearby
   restaurants/pharmacies/metro-stations, a "suggest a missing pandal" flow.
 - **`/route`** — the Route Planner: build a multi-stop route (pandals +
   custom points), see a real road-network shortest path drawn on its own
@@ -46,7 +46,7 @@ src/
 ├── App.jsx                   RouteProvider + HashRouter + Routes(/ and /route)
 ├── styles.css                All styles — design tokens, both pages, all themes
 ├── data/
-│   └── pandals.json           458-pandal dataset (single source of truth for pandal data)
+│   └── pandals.json           464-pandal dataset (single source of truth for pandal data)
 ├── lib/
 │   ├── theme.js                MAP_STYLES + getInitialTheme(), shared by both map pages
 │   ├── routeGeometry.js        getRouteGeometry(points) — isolated routing abstraction
