@@ -1,0 +1,1327 @@
+{
+  "compared_against": "src/data/pandals.json (458 entries) in D:\\pujo yatra react\\pujo-yatra",
+  "scrape_source": "https://aajpujo.in/ (340 entries)",
+  "summary": {
+    "total_scraped_from_aajpujo": 340,
+    "confidently_already_in_your_file": 170,
+    "confidently_missing_no_similar_name_at_all": 24,
+    "possible_matches_needs_manual_check": 146,
+    "note": "Matching is name-based only (no lat/lng in the scraped data), and Kolkata pandal names are highly repetitive (many clubs share generic names like 'XX Pally' or 'Sarbojanin Durgotsab' across different neighbourhoods), so the 'needs manual check' bucket could not be resolved automatically with confidence. Cross-check locality before adding."
+  },
+  "confidently_missing": [
+    {
+      "name": "Joramandir",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/joramandir"
+    },
+    {
+      "name": "Khelat Ghose er Durga Pujo",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/khelat-ghose-er-durga-pujo"
+    },
+    {
+      "name": "Milangarh Sarbojanin",
+      "area": "North Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/milangarh-sarbojanin"
+    },
+    {
+      "name": "Olabibitala Sarbojanin",
+      "area": "North Kolkata",
+      "locality": "Tala-Belgachia",
+      "url": "https://aajpujo.in/pandals/olabibitala-sarbojanin"
+    },
+    {
+      "name": "Roychoudhury Barir Durga Pujo",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/roychoudhury-barir-durga-pujo"
+    },
+    {
+      "name": "Satadal",
+      "area": "North Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/satadal"
+    },
+    {
+      "name": "Ashwininagar Bandhu Mahal Club",
+      "area": "North-East Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/ashwininagar-bandhu-mahal-club"
+    },
+    {
+      "name": "Keshtapur Prafullakanan Sarbojanin",
+      "area": "North-East Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/keshtapur-prafullakanan-sarbojanin"
+    },
+    {
+      "name": "Jawpur Bayam Samiti",
+      "area": "North-East Kolkata",
+      "locality": "Lake Town",
+      "url": "https://aajpujo.in/pandals/jawpur-bayam-samiti"
+    },
+    {
+      "name": "Motijheel Sarbojanin",
+      "area": "North-East Kolkata",
+      "locality": "Dum Dum / North Fringe",
+      "url": "https://aajpujo.in/pandals/motijheel-sarbojanin"
+    },
+    {
+      "name": "Ashoknagar Sarbojanin Durgotsab Committee",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/ashoknagar-sarbojanin-durgotsab-committee"
+    },
+    {
+      "name": "Durga Angan",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/durga-angan"
+    },
+    {
+      "name": "Kamadahari Subhashpally Sarbojanin Durgotsab Committee",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/kamadahari-subhashpally-sarbojanin-durgotsab-committee"
+    },
+    {
+      "name": "Anupama Housing Complex",
+      "area": "East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/anupama-housing-complex"
+    },
+    {
+      "name": "CIT Sarbojanin",
+      "area": "East Kolkata",
+      "locality": "Beliaghata",
+      "url": "https://aajpujo.in/pandals/cit-sarbojanin"
+    },
+    {
+      "name": "Goalmath Durgapuja Samity",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/goalmath-durgapuja-samity"
+    },
+    {
+      "name": "Azadgarh",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/azadgarh"
+    },
+    {
+      "name": "Jogajatri Club",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/jogajatri-club"
+    },
+    {
+      "name": "Fetehpur Durgotsav Committee",
+      "area": "South-West Kolkata",
+      "locality": "Metiabruz",
+      "url": "https://aajpujo.in/pandals/fetehpur-durgotsav-committee-metiabruz"
+    },
+    {
+      "name": "Durgabari",
+      "area": "South-West Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/durgabari"
+    },
+    {
+      "name": "Kabitirtha",
+      "area": "South-West Kolkata",
+      "locality": "Kidderpore",
+      "url": "https://aajpujo.in/pandals/kabitirtha-saradotsav"
+    },
+    {
+      "name": "Prasanta Disha Sarbojanin",
+      "area": "South-West Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/prasanta-disha-sarbojanin"
+    },
+    {
+      "name": "Greenwood Nook",
+      "area": "South-East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/greenwood-nook"
+    },
+    {
+      "name": "Shibpur Mandirtala Sadharan Durgotsav",
+      "area": "Howrah",
+      "locality": "Mandirtala, Shibpur",
+      "url": "https://aajpujo.in/pandals/shibpur-mandirtala-sadharan-durgotsav"
+    }
+  ],
+  "needs_manual_check": [
+    {
+      "name": "Bangur Avenue Protirodh Bahini",
+      "area": "North-East Kolkata",
+      "locality": "Bangur-Sreebhumi",
+      "url": "https://aajpujo.in/pandals/bangur-avenue-protirodh-bahini",
+      "closest_name_in_your_file": "Bangur Avenue Pratirodh Bahini",
+      "similarity": 0.6
+    },
+    {
+      "name": "Salt Lake EC Market",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ec-market",
+      "closest_name_in_your_file": "Salt Lake EC Block Durga Puja",
+      "similarity": 0.6
+    },
+    {
+      "name": "Lake Gardens People's Association",
+      "area": "South Kolkata",
+      "locality": "Lake Gardens",
+      "url": "https://aajpujo.in/pandals/lake-gardens-people-s-association",
+      "closest_name_in_your_file": "Lake Gardens Poeple's Association",
+      "similarity": 0.6
+    },
+    {
+      "name": "Behala Buroshibtala Janakalyan Sangha",
+      "area": "South-West Kolkata",
+      "locality": "Tala-Belgachia",
+      "url": "https://aajpujo.in/pandals/behala-buroshibtala-janakalyan-sangha",
+      "closest_name_in_your_file": "Behala Buroshibtola Janakalyan Sangha",
+      "similarity": 0.6
+    },
+    {
+      "name": "Pathuriaghata Pancher Pall",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/pathuriaghata-pancher-pall",
+      "closest_name_in_your_file": "Pathuriaghata Pancher Pally Sarbojonin Durgotsab",
+      "similarity": 0.5
+    },
+    {
+      "name": "Hathkhola Dutta Barir Durga Pujo",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/hathkhola-dutta-barir-durga-pujo",
+      "closest_name_in_your_file": "Hathkhola Dutta Bari",
+      "similarity": 0.5
+    },
+    {
+      "name": "Sitalatala Kishore Sangha",
+      "area": "North Kolkata",
+      "locality": "Tala-Belgachia",
+      "url": "https://aajpujo.in/pandals/sitalatala-kishore-sangha",
+      "closest_name_in_your_file": "Kalighat Kishore Sangha",
+      "similarity": 0.5
+    },
+    {
+      "name": "Laketown Vivekananda Park",
+      "area": "North-East Kolkata",
+      "locality": "Lake Town",
+      "url": "https://aajpujo.in/pandals/laketown-vivekananda-park",
+      "closest_name_in_your_file": "Vivekananda Park Athletic Club",
+      "similarity": 0.5
+    },
+    {
+      "name": "Salt Lake AE Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ae-block",
+      "closest_name_in_your_file": "Salt Lake AE (Part-1) Durga Puja",
+      "similarity": 0.5
+    },
+    {
+      "name": "Mohammad Ali Park",
+      "area": "Central Kolkata",
+      "locality": "Central Avenue",
+      "url": "https://aajpujo.in/pandals/mohammad-ali-park-durga-puja",
+      "closest_name_in_your_file": "Muhammad Ali Park",
+      "similarity": 0.5
+    },
+    {
+      "name": "Deshbandhu Ladies Park",
+      "area": "Central Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/deshbandhu-ladies-park",
+      "closest_name_in_your_file": "Uttarayan Club, Ladies Park",
+      "similarity": 0.5
+    },
+    {
+      "name": "Bhawanipur 75 Palli Durga Puja",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/bhawanipur-75-palli-durga-puja",
+      "closest_name_in_your_file": "Bhowanipur 75 Palli",
+      "similarity": 0.5
+    },
+    {
+      "name": "Diamond Park Behala",
+      "area": "South-West Kolkata",
+      "locality": "Joka",
+      "url": "https://aajpujo.in/pandals/diamond-park-behala",
+      "closest_name_in_your_file": "Joka Diamond Park Sarbojanin Durgotsab",
+      "similarity": 0.5
+    },
+    {
+      "name": "Barisha Sabuj Sathi Club",
+      "area": "South-West Kolkata",
+      "locality": "Barisha",
+      "url": "https://aajpujo.in/pandals/barisha-sabuj-sathi-club",
+      "closest_name_in_your_file": "Barisha Sabuj Sangha",
+      "similarity": 0.5
+    },
+    {
+      "name": "Barisha Yubak Brinda",
+      "area": "South-West Kolkata",
+      "locality": "Barisha",
+      "url": "https://aajpujo.in/pandals/barisha-yubak-brinda",
+      "closest_name_in_your_file": "Pallir Yubak Brinda",
+      "similarity": 0.5
+    },
+    {
+      "name": "Kidderpore 75 Palli",
+      "area": "South-West Kolkata",
+      "locality": "Kidderpore",
+      "url": "https://aajpujo.in/pandals/kidderpore-75-palli",
+      "closest_name_in_your_file": "Bhowanipur 75 Palli",
+      "similarity": 0.5
+    },
+    {
+      "name": "Shyamapally Shyama Sangha",
+      "area": "South-East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/shyamapally-shyama-sangha",
+      "closest_name_in_your_file": "Shyama Pally Shyama Sangha Durga Puja",
+      "similarity": 0.5
+    },
+    {
+      "name": "Maniktala Chaltabagan Loha Patty",
+      "area": "North Kolkata",
+      "locality": "Maniktala",
+      "url": "https://aajpujo.in/pandals/maniktala-chaltabagan-lohapatty-durga-puja",
+      "closest_name_in_your_file": "Maniktala Chaltabagan Lohapatty",
+      "similarity": 0.4
+    },
+    {
+      "name": "Murari Pukur Bidhan Sangha",
+      "area": "North Kolkata",
+      "locality": "Maniktala-Goabagan",
+      "url": "https://aajpujo.in/pandals/murari-pukur-bidhan-sangha",
+      "closest_name_in_your_file": "Ultadanga Bidhan Sangha",
+      "similarity": 0.4
+    },
+    {
+      "name": "Laketown Adhibasi Brinda",
+      "area": "North-East Kolkata",
+      "locality": "Lake Town",
+      "url": "https://aajpujo.in/pandals/laketown-adhibasi-brinda",
+      "closest_name_in_your_file": "Sarkar Bagan Adhibasi Brinda Durgotsav Samity",
+      "similarity": 0.4
+    },
+    {
+      "name": "Beliaghata 33 No Palli",
+      "area": "East Kolkata",
+      "locality": "Beliaghata",
+      "url": "https://aajpujo.in/pandals/beliaghata-33-palli-durga-puja",
+      "closest_name_in_your_file": "Beliaghata 33 Pally",
+      "similarity": 0.4
+    },
+    {
+      "name": "Golf Green Sarodotsab Committee",
+      "area": "South Kolkata",
+      "locality": "Golf Green",
+      "url": "https://aajpujo.in/pandals/golf-green-sarodotsab-committee",
+      "closest_name_in_your_file": "Golf Green Phase 1 Durgotsab Puja Committee",
+      "similarity": 0.4
+    },
+    {
+      "name": "Golfgreen Phase 1",
+      "area": "South Kolkata",
+      "locality": "Golf Green-Netaji Nagar",
+      "url": "https://aajpujo.in/pandals/golfgreen-phase-1",
+      "closest_name_in_your_file": "Golf Green Phase 1 Durgotsab Puja Committee",
+      "similarity": 0.4
+    },
+    {
+      "name": "Park Circus - Uddipani",
+      "area": "South Kolkata",
+      "locality": "Park Circus",
+      "url": "https://aajpujo.in/pandals/park-circus-uddipani",
+      "closest_name_in_your_file": "Park Circus Beniapukur United Puja Committee",
+      "similarity": 0.4
+    },
+    {
+      "name": "Alipur Gopalnagar 78 Pally",
+      "area": "South-West Kolkata",
+      "locality": "Gopalnagar, Alipore",
+      "url": "https://aajpujo.in/pandals/alipur-gopalnagar-78-pally",
+      "closest_name_in_your_file": "Alipore 78 Pally Club",
+      "similarity": 0.4
+    },
+    {
+      "name": "Thakurpukur SB Park Sarbajanin",
+      "area": "South-West Kolkata",
+      "locality": "Thakurpukur",
+      "url": "https://aajpujo.in/pandals/thakurpukur-sb-park-sarbajanin",
+      "closest_name_in_your_file": "Thakurpukur State Bank Park",
+      "similarity": 0.4
+    },
+    {
+      "name": "Rajdanga Tribarna Sangha",
+      "area": "South-East Kolkata",
+      "locality": "Kasba-Bosepukur-Rajdanga",
+      "url": "https://aajpujo.in/pandals/rajdanga-tribarna-sangha",
+      "closest_name_in_your_file": "Rajdanga Naba Uday Sangha",
+      "similarity": 0.4
+    },
+    {
+      "name": "Chorbagan Sarbojanin Durgotsav",
+      "area": "North Kolkata",
+      "locality": "Chorbagan",
+      "url": "https://aajpujo.in/pandals/chorbagan-sarbojanin-durgotsav",
+      "closest_name_in_your_file": "Chorbagan Chatterjee Bari",
+      "similarity": 0.33
+    },
+    {
+      "name": "Simla Byam Samity",
+      "area": "North Kolkata",
+      "locality": "Simla",
+      "url": "https://aajpujo.in/pandals/simla-byayam-samiti",
+      "closest_name_in_your_file": "Simla Byayam Samity",
+      "similarity": 0.33
+    },
+    {
+      "name": "37 Pally",
+      "area": "North Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/37-pally",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "Baghbazar Jagodharti",
+      "area": "North Kolkata",
+      "locality": "Baghbazar",
+      "url": "https://aajpujo.in/pandals/baghbazar-jagodharti",
+      "closest_name_in_your_file": "Naba Baghbazar Sarbajanin Durga Puja",
+      "similarity": 0.33
+    },
+    {
+      "name": "Baghbazar Pally",
+      "area": "North Kolkata",
+      "locality": "Baghbazar",
+      "url": "https://aajpujo.in/pandals/baghbazar-pally",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "Belgachia Sadharan Durgatsab",
+      "area": "North Kolkata",
+      "locality": "Tala-Belgachia",
+      "url": "https://aajpujo.in/pandals/belgachia-sadharan-durgatsab",
+      "closest_name_in_your_file": "Belgachia Sadharon Durgotsav",
+      "similarity": 0.33
+    },
+    {
+      "name": "Deshbandhu Park",
+      "area": "North Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/deshbandhu-park",
+      "closest_name_in_your_file": "Jodhpur Park",
+      "similarity": 0.33
+    },
+    {
+      "name": "Ghas Bagan",
+      "area": "North Kolkata",
+      "locality": "Hatibagan-Hedua-Beadon",
+      "url": "https://aajpujo.in/pandals/ghas-bagan",
+      "closest_name_in_your_file": "Bakul Bagan Sarbojanin Durgotsav",
+      "similarity": 0.33
+    },
+    {
+      "name": "Kumartuli Preparation",
+      "area": "North Kolkata",
+      "locality": "Kumartuli",
+      "url": "https://aajpujo.in/pandals/kumartuli-preparation",
+      "closest_name_in_your_file": "Kumartuli Park Sarbojanin Durgotsab",
+      "similarity": 0.33
+    },
+    {
+      "name": "Shurir Bagan",
+      "area": "North Kolkata",
+      "locality": "Hatibagan-Hedua-Beadon",
+      "url": "https://aajpujo.in/pandals/shurir-bagan",
+      "closest_name_in_your_file": "Bakul Bagan Sarbojanin Durgotsav",
+      "similarity": 0.33
+    },
+    {
+      "name": "Sreebhumi Sporting Club",
+      "area": "North-East Kolkata",
+      "locality": "Lake Town",
+      "url": "https://aajpujo.in/pandals/sreebhumi-sporting-club",
+      "closest_name_in_your_file": "Vivekananda Sporting Club",
+      "similarity": 0.33
+    },
+    {
+      "name": "I B Block Welfare Association (Saltlake)",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake IB Block",
+      "url": "https://aajpujo.in/pandals/i-b-block-welfare-association-saltlake",
+      "closest_name_in_your_file": "Baghajatin B&C Block Durga Puja",
+      "similarity": 0.33
+    },
+    {
+      "name": "Laketown Nutan Palli Pradeep Sangha",
+      "area": "North-East Kolkata",
+      "locality": "Lake Town",
+      "url": "https://aajpujo.in/pandals/laketown-nutan-palli-pradeep-sangha",
+      "closest_name_in_your_file": "Shyambazar Palli Sangha",
+      "similarity": 0.33
+    },
+    {
+      "name": "Salt Lake AB Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ab-block",
+      "closest_name_in_your_file": "AB Block Abasik Sangha",
+      "similarity": 0.33
+    },
+    {
+      "name": "Dakshin Kalikata Sarbojanin Durga Puja",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/dakshin-kalikata-sarbojanin-durga-puja",
+      "closest_name_in_your_file": "Dakshin Buincha Sarbojanin",
+      "similarity": 0.33
+    },
+    {
+      "name": "Subodh Mullick Square Durga Puja",
+      "area": "Central Kolkata",
+      "locality": "Bowbazar",
+      "url": "https://aajpujo.in/pandals/subodh-mullick-square-durga-puja",
+      "closest_name_in_your_file": "Raja Subodh Mallick Square Park Sarbojanin Durgotsav",
+      "similarity": 0.33
+    },
+    {
+      "name": "Beliaghata Nabamilan",
+      "area": "East Kolkata",
+      "locality": "Beliaghata",
+      "url": "https://aajpujo.in/pandals/beliaghata-nabamilan",
+      "closest_name_in_your_file": "Beleghata Nabamilan",
+      "similarity": 0.33
+    },
+    {
+      "name": "Purbachal Sarbojanin",
+      "area": "East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/purbachal-sarbojanin",
+      "closest_name_in_your_file": "Purbachal Shakti Sangha",
+      "similarity": 0.33
+    },
+    {
+      "name": "22 Palli Sarbojanin Durga Puja Samity",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/22-palli-sarbojanin-durga-puja-samity",
+      "closest_name_in_your_file": "22 Pally Club",
+      "similarity": 0.33
+    },
+    {
+      "name": "66 Palli",
+      "area": "South Kolkata",
+      "locality": "Kalighat",
+      "url": "https://aajpujo.in/pandals/66-palli-sarbojanin-durgotsab",
+      "closest_name_in_your_file": "66 Pally Sarbojanin Durgotsab",
+      "similarity": 0.33
+    },
+    {
+      "name": "76 Pally Sarbojanin Durgotsav",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/76-pally-sarbojanin-durgotsav",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "Bhowanipore Muktadal",
+      "area": "South Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/bhowanipore-muktadal",
+      "closest_name_in_your_file": "Bhowanipur Muktadal",
+      "similarity": 0.33
+    },
+    {
+      "name": "Ekush Pally Sarbojanin Durgotsab",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/ekush-pally-sarbojanin-durgotsab",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "Jubamaitri, Kalighat",
+      "area": "South Kolkata",
+      "locality": "Kalighat",
+      "url": "https://aajpujo.in/pandals/jubamaitri-kalighat",
+      "closest_name_in_your_file": "Sanghasree Kalighat",
+      "similarity": 0.33
+    },
+    {
+      "name": "Padmapukur Youth Association",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/padmapukur-youth-association",
+      "closest_name_in_your_file": "Padmapukur Barowari Samiti",
+      "similarity": 0.33
+    },
+    {
+      "name": "19 Pally",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/19-pally",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "77 Palli",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/77-palli",
+      "closest_name_in_your_file": "76 Palli Club",
+      "similarity": 0.33
+    },
+    {
+      "name": "Bandhab Sammilani",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/bandhab-sammilani",
+      "closest_name_in_your_file": "Tridhara Sammilani",
+      "similarity": 0.33
+    },
+    {
+      "name": "Chelta Sarbasadharaner Club",
+      "area": "South Kolkata",
+      "locality": "Chetla-New Alipore",
+      "url": "https://aajpujo.in/pandals/chelta-sarbasadharaner-club",
+      "closest_name_in_your_file": "Chetla Sarbasadharaner Durgotsab",
+      "similarity": 0.33
+    },
+    {
+      "name": "Netaji Nagar Sarbojanin",
+      "area": "South Kolkata",
+      "locality": "Golf Green-Netaji Nagar",
+      "url": "https://aajpujo.in/pandals/netaji-nagar-sarbojanin",
+      "closest_name_in_your_file": "Netaji Sporting Club Durga Puja",
+      "similarity": 0.33
+    },
+    {
+      "name": "Padmapukur Baroyari",
+      "area": "South Kolkata",
+      "locality": "Padmapukur",
+      "url": "https://aajpujo.in/pandals/padmapukur-barwari-samity",
+      "closest_name_in_your_file": "Padmapukur Barowari Samiti",
+      "similarity": 0.33
+    },
+    {
+      "name": "Rabindra Pally Sarbojanin Durgotsav",
+      "area": "South Kolkata",
+      "locality": "Baghajatin",
+      "url": "https://aajpujo.in/pandals/rabindra-pally-sarbojanin-durgotsav",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "Roynagar Unnayan Samity",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/roynagar-unnayan-samity",
+      "closest_name_in_your_file": "Pally Unnayan Samity",
+      "similarity": 0.33
+    },
+    {
+      "name": "Selimpur Naskarpara",
+      "area": "South Kolkata",
+      "locality": "Jodhpur Park-Selimpur",
+      "url": "https://aajpujo.in/pandals/selimpur-naskarpara",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.33
+    },
+    {
+      "name": "Surya Nagar Sarbojanin",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/surya-nagar-sarbojanin",
+      "closest_name_in_your_file": "Surya Sangha",
+      "similarity": 0.33
+    },
+    {
+      "name": "Chetla Alapi Club",
+      "area": "South-West Kolkata",
+      "locality": "Chetla",
+      "url": "https://aajpujo.in/pandals/chetla-alapi-club",
+      "closest_name_in_your_file": "Chetla Sarbasadharaner Durgotsab",
+      "similarity": 0.33
+    },
+    {
+      "name": "Kidderpore 25 Palli",
+      "area": "South-West Kolkata",
+      "locality": "Kidderpore",
+      "url": "https://aajpujo.in/pandals/kidderpore-25-palli",
+      "closest_name_in_your_file": "Kidderpore Sarbojonin Durgotsab",
+      "similarity": 0.33
+    },
+    {
+      "name": "Aikya Sammilani",
+      "area": "South-West Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/aikya-sammilani",
+      "closest_name_in_your_file": "Tridhara Sammilani",
+      "similarity": 0.33
+    },
+    {
+      "name": "Behala Young Bengal 29 Pally",
+      "area": "South-West Kolkata",
+      "locality": "Sahapur",
+      "url": "https://aajpujo.in/pandals/behala-young-bengal-29-pally",
+      "closest_name_in_your_file": "Behala 29 Palli",
+      "similarity": 0.33
+    },
+    {
+      "name": "Behala Youngmen's Association",
+      "area": "South-West Kolkata",
+      "locality": "Behala",
+      "url": "https://aajpujo.in/pandals/behala-youngmen-s-association",
+      "closest_name_in_your_file": "Behala Club Sarbojanin Durgotsav Committee",
+      "similarity": 0.33
+    },
+    {
+      "name": "Ganbani Sangha",
+      "area": "South-West Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/ganbani-sangha",
+      "closest_name_in_your_file": "Sebak Sangha Durga Puja",
+      "similarity": 0.33
+    },
+    {
+      "name": "Kidderpore 74 Palli",
+      "area": "South-West Kolkata",
+      "locality": "Kidderpore",
+      "url": "https://aajpujo.in/pandals/kidderpore-74-palli",
+      "closest_name_in_your_file": "Kidderpore Sarbojonin Durgotsab",
+      "similarity": 0.33
+    },
+    {
+      "name": "Green Park Sarbajanin Durgotsav",
+      "area": "South-East Kolkata",
+      "locality": "Narendrapur",
+      "url": "https://aajpujo.in/pandals/green-park-sarbajanin-durgotsav-narendrapur",
+      "closest_name_in_your_file": "Jodhpur Park",
+      "similarity": 0.33
+    },
+    {
+      "name": "Dakshin Phalguni Club",
+      "area": "South-East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/dakshin-phalguni-club",
+      "closest_name_in_your_file": "Dakshin Buincha Sarbojanin",
+      "similarity": 0.33
+    },
+    {
+      "name": "Baghbazar 7 Pally Sarbojanin Durgotsav",
+      "area": "North Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/baghbazar-7-pally-sarbojanin-durgotsav",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.25
+    },
+    {
+      "name": "Darpanarayan Tagore Street Pally Samity",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/darpanarayan-tagore-street-pally-samity",
+      "closest_name_in_your_file": "Darpanarayan Sarbojanin Durga Puja",
+      "similarity": 0.25
+    },
+    {
+      "name": "Hatkhola Gosain Para",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/hatkhola-gosain-para",
+      "closest_name_in_your_file": "Hatkhola Gosaipara Sarbojonin Durgotsab",
+      "similarity": 0.25
+    },
+    {
+      "name": "Paikpara 15 Palli",
+      "area": "North Kolkata",
+      "locality": "Paikpara",
+      "url": "https://aajpujo.in/pandals/paikpara-15-palli",
+      "closest_name_in_your_file": "76 Palli Club",
+      "similarity": 0.25
+    },
+    {
+      "name": "Ramdulal Nibas er Durga Pujo",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/ramdulal-nibas-er-durga-pujo",
+      "closest_name_in_your_file": "Ramdulal Sarkar Street",
+      "similarity": 0.25
+    },
+    {
+      "name": "A.K. Block Association, Bidhannagar",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake AK Block",
+      "url": "https://aajpujo.in/pandals/a-k-block-association-bidhannagar",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.25
+    },
+    {
+      "name": "Nabapally Sporting Club (Dumdum)",
+      "area": "North-East Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/nabapally-sporting-club-dumdum",
+      "closest_name_in_your_file": "Vivekananda Sporting Club",
+      "similarity": 0.25
+    },
+    {
+      "name": "Karunamayee G Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/karunamayee-g-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.25
+    },
+    {
+      "name": "Yuva Brinda",
+      "area": "East Kolkata",
+      "locality": "Kankurgachi-Ultadanga",
+      "url": "https://aajpujo.in/pandals/yuva-brinda",
+      "closest_name_in_your_file": "Pallir Yubak Brinda",
+      "similarity": 0.25
+    },
+    {
+      "name": "Bhowanipore 70 Pally Welfare Association",
+      "area": "South Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/bhowanipore-70-pally-welfare-association",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.25
+    },
+    {
+      "name": "Bhowanipore Durgotsav Samity",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/bhowanipore-durgotsav-samity",
+      "closest_name_in_your_file": "Sanatan Dharmotsahini Sabha Bhowanipore",
+      "similarity": 0.25
+    },
+    {
+      "name": "Boral Sukanta Sangha",
+      "area": "South Kolkata",
+      "locality": "Boral",
+      "url": "https://aajpujo.in/pandals/boral-sukanta-sangha",
+      "closest_name_in_your_file": "Sebak Sangha Durga Puja",
+      "similarity": 0.25
+    },
+    {
+      "name": "Judge Bagan Recreation Club",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/judge-bagan-recreation-club",
+      "closest_name_in_your_file": "Bakul Bagan Sarbojanin Durgotsav",
+      "similarity": 0.25
+    },
+    {
+      "name": "Manoharpukur Youngs",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/manoharpukur-youngs",
+      "closest_name_in_your_file": "Barisha Kumarpara Youngs' Club",
+      "similarity": 0.25
+    },
+    {
+      "name": "Khidirpur Palli Sharadiya",
+      "area": "South-West Kolkata",
+      "locality": "Kidderpore",
+      "url": "https://aajpujo.in/pandals/khidirpur-palli-sharadiya",
+      "closest_name_in_your_file": "76 Palli Club",
+      "similarity": 0.25
+    },
+    {
+      "name": "Parnashree South Block Club",
+      "area": "South-West Kolkata",
+      "locality": null,
+      "url": "https://aajpujo.in/pandals/parnashree-south-block-club",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.25
+    },
+    {
+      "name": "Baishnabghata Patuli Upanagari",
+      "area": "South-East Kolkata",
+      "locality": "Garia-Patuli",
+      "url": "https://aajpujo.in/pandals/baishnabghata-patuli-upanagari",
+      "closest_name_in_your_file": "Patuli Ghoshpara Sarbojanin Durga Puja",
+      "similarity": 0.25
+    },
+    {
+      "name": "Garia Sabuj Dal",
+      "area": "South-East Kolkata",
+      "locality": "Garia-Patuli",
+      "url": "https://aajpujo.in/pandals/garia-sabuj-dal",
+      "closest_name_in_your_file": "Garia Pancha Durga",
+      "similarity": 0.25
+    },
+    {
+      "name": "Garia Sreerampur Kalyan Samity",
+      "area": "South-East Kolkata",
+      "locality": "Garia-Patuli",
+      "url": "https://aajpujo.in/pandals/garia-sreerampur-kalyan-samity",
+      "closest_name_in_your_file": "Kalyan Sangha",
+      "similarity": 0.25
+    },
+    {
+      "name": "Green Avenue Sarbojanin",
+      "area": "South-East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/green-avenue-sarbojanin",
+      "closest_name_in_your_file": "Santoshpur Avenue South Club",
+      "similarity": 0.25
+    },
+    {
+      "name": "Jatra Suru Sangha",
+      "area": "South-East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/jatra-suru-sangha",
+      "closest_name_in_your_file": "Sebak Sangha Durga Puja",
+      "similarity": 0.25
+    },
+    {
+      "name": "Poddar Nagar Park",
+      "area": "South-East Kolkata",
+      "locality": "Jadavpur",
+      "url": "https://aajpujo.in/pandals/poddar-nagar-park",
+      "closest_name_in_your_file": "Jodhpur Park",
+      "similarity": 0.25
+    },
+    {
+      "name": "Ramlal Bazar Sarbojanin Durgotsav",
+      "area": "South-East Kolkata",
+      "locality": "Kasba",
+      "url": "https://aajpujo.in/pandals/ramlal-bazar-sarbojanin-durgotsav",
+      "closest_name_in_your_file": "Machua Bazar Sarbojanik Durgapuja Samity",
+      "similarity": 0.25
+    },
+    {
+      "name": "Santoshpur Agragami",
+      "area": "South-East Kolkata",
+      "locality": "Santoshpur",
+      "url": "https://aajpujo.in/pandals/santoshpur-agragami",
+      "closest_name_in_your_file": "New Santoshpur Adi Durgotsab",
+      "similarity": 0.25
+    },
+    {
+      "name": "Santoshpur Bibekananda Sangha",
+      "area": "South-East Kolkata",
+      "locality": "Santoshpur",
+      "url": "https://aajpujo.in/pandals/santoshpur-bibekananda-sangha",
+      "closest_name_in_your_file": "Sebak Sangha Durga Puja",
+      "similarity": 0.25
+    },
+    {
+      "name": "Kamardanga Sitalatala - Howrah",
+      "area": "Howrah",
+      "locality": "Howrah",
+      "url": "https://aajpujo.in/pandals/kamardanga-sitalatala-howrah",
+      "closest_name_in_your_file": "Sitalatala Sanghashree Club Sarbojonin",
+      "similarity": 0.25
+    },
+    {
+      "name": "Baranagar Netaji Colony Lowland",
+      "area": "North Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/baranagar-netaji-colony-lowland",
+      "closest_name_in_your_file": "Netaji Sporting Club Durga Puja",
+      "similarity": 0.2
+    },
+    {
+      "name": "Srimani Barir Durga Pujo",
+      "area": "North Kolkata",
+      "locality": "Pathuriaghata-Jorabagan/Bonedi",
+      "url": "https://aajpujo.in/pandals/srimani-barir-durga-pujo",
+      "closest_name_in_your_file": "Mahendra Srimani Family's Durga Puja",
+      "similarity": 0.2
+    },
+    {
+      "name": "F D Block Sarbojanin Puja Committee (Saltlake)",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake FD Block",
+      "url": "https://aajpujo.in/pandals/f-d-block-sarbojanin-puja-committee-saltlake",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Nawpara Dada Bhai Sangha",
+      "area": "North-East Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/nawpara-dada-bhai-sangha",
+      "closest_name_in_your_file": "Sebak Sangha Durga Puja",
+      "similarity": 0.2
+    },
+    {
+      "name": "Dakshineswar Dolpere Adi Sabojonin Durgapuja",
+      "area": "North-East Kolkata",
+      "locality": "Dum Dum / North Fringe",
+      "url": "https://aajpujo.in/pandals/dakshineswar-dolpere-adi-sabojonin-durgapuja",
+      "closest_name_in_your_file": "Adi Ballygunge Club",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake AA Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-aa-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake AC Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ac-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake AD Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ad-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake AH Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ah-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake AL Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-al-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BA Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ba-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BB Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bb-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BC Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bc-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BD Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bd-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BG Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bg-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BH Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bh-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BK Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bk-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake BL Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-bl-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake CA Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ca-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake CB Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-cb-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake CD Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-cd-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake CE Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ce-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake CG Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-cg-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake CJ Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-cj-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake DA Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-da-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake DB Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-db-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake DL Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-dl-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake EE Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ee-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake FC Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-fc-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake FE Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-fe-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake GC Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-gc-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake HA Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ha-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake HB Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-hb-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake IA Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ia-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake IB Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ib-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake JC Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-jc-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.2
+    },
+    {
+      "name": "Salt Lake Laboni",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-laboni",
+      "closest_name_in_your_file": "Santoshpur Lake Pally",
+      "similarity": 0.2
+    },
+    {
+      "name": "Netajinagar Nagarik Brinda",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/netajinagar-nagarik-brinda",
+      "closest_name_in_your_file": "Wellington Nagarik Kalyan Samity",
+      "similarity": 0.2
+    },
+    {
+      "name": "Pragati Pally Adhibasi Brindra",
+      "area": "East Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/pragati-pally-adhibasi-brindra",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.2
+    },
+    {
+      "name": "Selimpur Palli Sports & Recreation Club",
+      "area": "South Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/selimpur-palli-sports-recreation-club",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.2
+    },
+    {
+      "name": "Goal Math",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/goal-math",
+      "closest_name_in_your_file": "Tangra Hari Sabha Math Durga Puja",
+      "similarity": 0.2
+    },
+    {
+      "name": "Uttar Panchanan Gram Milan",
+      "area": "South Kolkata",
+      "locality": "Kolkata",
+      "url": "https://aajpujo.in/pandals/uttar-panchanan-gram-milan",
+      "closest_name_in_your_file": "Milan Tirtha",
+      "similarity": 0.2
+    },
+    {
+      "name": "Santoshpur Sonar Tori Durgatsav",
+      "area": "South-East Kolkata",
+      "locality": "Santoshpur",
+      "url": "https://aajpujo.in/pandals/santoshpur-sonar-tori-durgatsav",
+      "closest_name_in_your_file": "Paikpara Sarbojanin Durgatsav Samity",
+      "similarity": 0.2
+    },
+    {
+      "name": "Azad Hind Bag (Hedua Park Durga Puja)",
+      "area": "North Kolkata",
+      "locality": "Hatibagan-Hedua-Beadon",
+      "url": "https://aajpujo.in/pandals/azad-hind-bag-hedua-park-durga-puja",
+      "closest_name_in_your_file": "Jodhpur Park",
+      "similarity": 0.17
+    },
+    {
+      "name": "Salt Lake CK-CL Block",
+      "area": "North-East Kolkata",
+      "locality": "Salt Lake",
+      "url": "https://aajpujo.in/pandals/salt-lake-ck-cl-block",
+      "closest_name_in_your_file": "AG Block",
+      "similarity": 0.17
+    },
+    {
+      "name": "Canal Road Samajsebi Samiti",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/canal-road-samajsebi-samiti",
+      "closest_name_in_your_file": "Beltala Road Shakti Sangha",
+      "similarity": 0.17
+    },
+    {
+      "name": "62 Pally (Harish Mukherjee Road)",
+      "area": "South Kolkata",
+      "locality": "Bhowanipore",
+      "url": "https://aajpujo.in/pandals/62-pally-harish-mukherjee-road",
+      "closest_name_in_your_file": "Selimpur Pally",
+      "similarity": 0.17
+    },
+    {
+      "name": "Golfgreen Phase 2",
+      "area": "South Kolkata",
+      "locality": "Golf Green-Netaji Nagar",
+      "url": "https://aajpujo.in/pandals/golfgreen-phase-2",
+      "closest_name_in_your_file": "Golf Green Phase 1 Durgotsab Puja Committee",
+      "similarity": 0.17
+    },
+    {
+      "name": "Body Guard Lines Abasik Durga Puja Committee",
+      "area": "Central Kolkata",
+      "locality": "Kolkata & surroundings",
+      "url": "https://aajpujo.in/pandals/body-guard-lines-abasik-durga-puja-committee",
+      "closest_name_in_your_file": "AB Block Abasik Sangha",
+      "similarity": 0.14
+    }
+  ]
+}
