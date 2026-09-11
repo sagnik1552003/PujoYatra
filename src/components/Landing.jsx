@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
+import { CURATED_ROUTES } from '../data/curatedRoutes.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getPujaCountdown } from '../lib/pujaDates.js';
+import { encodeShareStops } from '../lib/shareRoute.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
 import '../styles.landing.css';
 
@@ -238,6 +240,29 @@ export default function Landing() {
   );
   const topRoutes = useMemo(() => savedRoutes.slice(-3).reverse(), [savedRoutes]);
 
+  // Each curated route resolves to a real ?share= link — the exact same
+  // mechanism a visitor's own "Share route" produces (lib/shareRoute.js),
+  // so "View route" gets that flow's established behaviour for free:
+  // auto-loads into an empty workspace, or asks first if there's already
+  // a route in progress. Stops don't need real ids for encoding — only
+  // pandalIndex is read for a pandal stop — so these are built fresh here
+  // rather than going through RouteContext at all.
+  const curatedRoutes = useMemo(
+    () =>
+      CURATED_ROUTES.map((r) => {
+        const stops = r.pandalNames
+          .map((n) => {
+            const pandalIndex = PANDALS.findIndex((p) => p.n === n);
+            return pandalIndex === -1 ? null : { type: 'pandal', pandalIndex };
+          })
+          .filter(Boolean);
+        const encoded = encodeShareStops(stops);
+        return encoded ? { ...r, stopCount: stops.length, link: `/route?share=${encoded}` } : null;
+      })
+      .filter(Boolean),
+    []
+  );
+
   const openSavedRoute = (id) => {
     loadRoute(id);
     navigate('/route');
@@ -443,6 +468,38 @@ export default function Landing() {
           {bonediCount} bonedi bari traditions among the {PANDALS.length} pandals mapped.
         </p>
       </section>
+
+      {/* ---------- 05 — curated routes, real ?share= links, by region ---------- */}
+      {curatedRoutes.length > 0 && (
+        <section id="curated-routes" className="section-curated">
+          <div className="section-head reveal">
+            <p className="section-kicker">Don't want to start from a blank route</p>
+            <h2>A few routes, already planned.</h2>
+            <p className="section-copy">
+              Hand-picked stops by neighbourhood. Open one straight into the Route Planner, then
+              reorder, add, or drop stops until it's yours.
+            </p>
+          </div>
+          <ul className="curated-list">
+            {curatedRoutes.map((r, i) => (
+              <li key={r.id} className={`curated-item reveal ${i % 2 === 0 ? 'reveal-left' : 'reveal-right'}`}>
+                <span className="curated-region">{r.region}</span>
+                <h3>{r.name}</h3>
+                <p className="curated-blurb">{r.blurb}</p>
+                <p className="curated-meta">
+                  {r.stopCount} stop{r.stopCount === 1 ? '' : 's'}
+                </p>
+                <Link to={r.link} className="curated-cta">
+                  View route
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <footer className="landing-footer">
         <span>Pujo Yatra — a pandal map for Kolkata's Durga Puja.</span>

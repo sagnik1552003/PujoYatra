@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { queryOverpass } from '../lib/overpass.js';
+import { buildGoogleMapsUrl } from '../lib/googleMaps.js';
 import { useRoute } from '../context/RouteContext.jsx';
 
 // Bounding box of the pandal dataset, excluding the one far-flung outlier
@@ -30,10 +31,14 @@ function popupHtml(p, inRoute) {
   const routeAction = inRoute
     ? `<span class="pp-in-route">✓ In your route</span>`
     : `<button type="button" class="pp-add-route">+ Add to Route</button>`;
+  const gmapsUrl = buildGoogleMapsUrl([{ lat: p.lat, lng: p.lng }]);
   return `<div class="pp-name">${p.n}</div>
           <div class="pp-addr">${p.a}</div>
           <div class="pp-badges">${badges}</div>
-          <div class="pp-actions">${routeAction}</div>`;
+          <div class="pp-actions">
+            ${routeAction}
+            <a class="pp-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">View in Google Maps ↗</a>
+          </div>`;
 }
 
 const POI_LABELS = { restaurant: 'Restaurant', pharmacy: 'Pharmacy', station: 'Station / Metro' };
@@ -513,7 +518,21 @@ export default function PujoMap() {
       preloadPOIs();
     });
 
+    // Arriving here via client-side navigation (e.g. a landing-page Link,
+    // rather than a full page load) can construct the map before its
+    // container has settled its final layout width — MapLibre measures
+    // itself once at construction and doesn't notice a later resize on its
+    // own, so the canvas renders tiles for the wrong viewport (confirmed:
+    // it silently self-corrects after several seconds once *something*
+    // else happens to trigger a resize, which reads as "the map is broken"
+    // to anyone who doesn't wait that out). A ResizeObserver on the
+    // container makes it self-heal immediately instead, for this and any
+    // future resize (sidebar width changes, window resize, etc).
+    const resizeObserver = new ResizeObserver(() => map.resize());
+    resizeObserver.observe(mapContainerRef.current);
+
     return () => {
+      resizeObserver.disconnect();
       map.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -872,6 +872,13 @@ select option{
 }
 .pp-add-route:hover{background:var(--vermilion);}
 .pp-add-route:active{transform:scale(0.97);}
+.pp-gmaps{
+  display:block; margin-top:6px; text-align:center;
+  font-size:11px; color:var(--transit); text-decoration:none;
+  padding:6px 10px; border:1px solid var(--transit); border-radius:var(--r-sm);
+  transition:background var(--dur-fast) var(--ease-out);
+}
+.pp-gmaps:hover{background:color-mix(in srgb, var(--transit) 12%, transparent);}
 .pp-in-route{
   display:flex; align-items:center; justify-content:center; gap:5px;
   font-size:11.5px; color:var(--gold-ink); font-family:'JetBrains Mono',monospace;

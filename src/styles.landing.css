@@ -408,6 +408,43 @@ body.landing-scroll #root {
   font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--ink-dim);
 }
 
+/* ---------- 05 curated routes — thin-bordered cells, not a shadowed
+   card kit (no radius-per-cell, no shadow — each cell is just a hairline
+   box). A shared-background "grid gap as border" trick would leave a
+   gap-colored void in an incomplete last row (5 items in a 4-up grid),
+   so each cell carries its own border instead. ---------- */
+.section-curated {
+  padding: clamp(40px, 8vh, 90px) 24px clamp(64px, 9vh, 100px);
+  background: var(--panel-solid); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.curated-list {
+  list-style: none; margin: 40px auto 0; padding: 0; max-width: 1040px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.curated-item {
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: 22px 20px; display: flex; flex-direction: column; gap: 6px;
+  transition: background 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+.curated-item:hover { background: rgba(226, 161, 33, 0.05); border-color: var(--line-strong); }
+.curated-region {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--vermilion);
+}
+.curated-item h3 {
+  margin: 2px 0 0; font-size: 17px; font-weight: 600; color: var(--ink);
+  font-family: 'Hind Siliguri', sans-serif;
+}
+.curated-blurb { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-dim); flex: 1; }
+.curated-meta { margin: 4px 0 0; font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--ink-dim); }
+.curated-cta {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; align-self: flex-start;
+  color: var(--vermilion); text-decoration: none; font-size: 13px; font-weight: 500;
+  transition: gap 160ms var(--ease-out);
+}
+.curated-cta:hover { gap: 9px; }
+
 /* ---------- footer ---------- */
 .landing-footer {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
