@@ -1385,10 +1385,14 @@ select option{
   /* on desktop, source order alone puts the theme button after the search
      bar; on mobile the search bar wraps to its own full-width row, so pull
      both icon buttons back up onto the brand's row via `order` instead of
-     letting them get shoved down with it. */
+     letting them get shoved down with it. The hamburger itself moves to the
+     very front of that row (order:-1, ahead of .brand's own default 0) so
+     it reads as a conventional top-left menu button, with the title/count
+     following immediately to its right rather than out at the row's far
+     left edge. */
+  .menu-btn{order:-1;}
   .route-nav-btn{order:1;}
   .theme-btn{order:2;}
-  .menu-btn{order:3;}
   .search-wrap{order:4; flex-basis:100%;}
 
   /* the filter panel becomes a bottom sheet, off-screen until opened,
