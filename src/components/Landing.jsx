@@ -234,8 +234,17 @@ export default function Landing() {
   const areaCount = useMemo(() => new Set(PANDALS.map((p) => p.ar)).size, []);
   const bonediCount = useMemo(() => PANDALS.filter((p) => p.b).length, []);
   const countdown = useMemo(() => getPujaCountdown(), []);
+  // Keep each showcase pandal's PANDALS index alongside its data — the
+  // "Explore" link below passes it through as ?pandal=<index> so PujoMap can
+  // fly to and highlight this exact record. Looking it up by index rather
+  // than re-matching the name on the other end also sidesteps the dataset
+  // having one non-unique name (463 unique names across 464 records).
   const showcase = useMemo(
-    () => SHOWCASE_NAMES.map((n) => PANDALS.find((p) => p.n === n)).filter(Boolean),
+    () =>
+      SHOWCASE_NAMES.map((n) => {
+        const idx = PANDALS.findIndex((p) => p.n === n);
+        return idx === -1 ? null : { ...PANDALS[idx], idx };
+      }).filter(Boolean),
     []
   );
   const topRoutes = useMemo(() => savedRoutes.slice(-3).reverse(), [savedRoutes]);
@@ -455,7 +464,11 @@ export default function Landing() {
                   {!p.m && !p.b && <span className="badge">Sarbojanin</span>}
                 </div>
               </div>
-              <Link to="/explore" className="showcase-link" aria-label={`Explore ${p.n} on the map`}>
+              <Link
+                to={`/explore?pandal=${p.idx}`}
+                className="showcase-link"
+                aria-label={`Explore ${p.n} on the map`}
+              >
                 Explore
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
                   <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
