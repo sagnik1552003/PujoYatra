@@ -19,6 +19,49 @@ function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
 }
 
+// Custom stops carry a visitor-typed name/note straight into a
+// Popup#setHTML() call below — unlike everything else that goes through
+// innerHTML on this page (pandal names, station names), that text isn't
+// from our own trusted dataset, so it has to be escaped before it can be
+// treated as markup.
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Popup content for a numbered route pin — same visual language as the
+// pandal popup on the main map (pp-name/pp-addr/pp-badges/pp-actions), so
+// clicking a stop already on the route feels like the same "learn more
+// about this pandal" moment, not a different UI. Pandal stops show the
+// full dataset record (address + marquee/bonedi/area badges); custom stops
+// show the note the visitor entered, plus an Edit action the plain popup
+// on the main map doesn't need.
+function routeStopPopupHtml(stop, loc) {
+  const isCustom = stop.type === 'custom';
+  let addr = '';
+  let badges = '';
+  if (isCustom) {
+    addr = stop.note || 'Custom stop';
+  } else {
+    const p = PANDALS[stop.pandalIndex];
+    if (p) {
+      addr = p.a;
+      if (p.m) badges += `<span class="badge marquee">Marquee</span>`;
+      if (p.b) badges += `<span class="badge bonedi">Bonedi</span>`;
+      if (!p.m && !p.b) badges += `<span class="badge">Sarbojanin</span>`;
+      badges += `<span class="badge">${escapeHtml(p.ar)}</span>`;
+    }
+  }
+  const gmapsUrl = buildGoogleMapsUrl([{ lat: loc.lat, lng: loc.lng }]);
+  return `<div class="pp-name">${escapeHtml(loc.name)}</div>
+          <div class="pp-addr">${escapeHtml(addr)}</div>
+          ${badges ? `<div class="pp-badges">${badges}</div>` : ''}
+          <div class="pp-actions">
+            ${isCustom ? '<button type="button" class="pp-edit-route">Edit stop</button>' : ''}
+            <button type="button" class="pp-remove-route">✕ Remove from route</button>
+            <a class="pp-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">View in Google Maps ↗</a>
+          </div>`;
+}
+
 // Two layers: a soft dark casing (only visible for a real routed path — it's
 // what makes the gold line read as "highlighted" rather than just colored),
 // and the line itself. Both start in the plain "straight line" look;
@@ -409,7 +452,29 @@ export default function RoutePlanner() {
           <span class="route-pin-tail"></span>
           <span class="route-pin-badge"><span class="route-pin-number">${i + 1}</span></span>
         </div>`;
-      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([loc.lng, loc.lat]).addTo(map);
+
+      // setPopup() (rather than our own click listener + popup.addTo) gets
+      // toggle-open-on-click and auto-close-on-second-click for free from
+      // MapLibre, and — the part that matters here — marker.remove() below
+      // (every renderRoute() call tears down and rebuilds all route pins)
+      // also removes any popup bound this way, so a stop's popup can never
+      // survive as an orphan after a reorder/add/remove rebuilds the pins.
+      const popup = new maplibregl.Popup({ offset: 36, maxWidth: '230px', closeButton: false }).setHTML(
+        routeStopPopupHtml(stop, loc)
+      );
+      popup.on('open', () => {
+        const popupEl = popup.getElement();
+        if (!popupEl) return;
+        const removeBtn = popupEl.querySelector('.pp-remove-route');
+        if (removeBtn) removeBtn.onclick = () => { popup.remove(); removeStop(stop.id); };
+        const editBtn = popupEl.querySelector('.pp-edit-route');
+        if (editBtn) editBtn.onclick = () => { popup.remove(); openCustomPopover({ lat: stop.lat, lng: stop.lng }, stop); };
+      });
+
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([loc.lng, loc.lat])
+        .setPopup(popup)
+        .addTo(map);
       routeMarkersRef.current.push(marker);
     });
 

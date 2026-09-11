@@ -886,6 +886,24 @@ select option{
   padding:6px 10px;
 }
 
+/* ---------- numbered route-pin popup (Route Planner): same pp-* family as
+   the pandal popup above, plus two actions the main map's popup doesn't
+   need — editing a custom stop's name/note, and pulling a stop back out of
+   the route without hunting for it in the sidebar list. ---------- */
+.pp-edit-route{
+  width:100%; background:var(--panel-solid); color:var(--ink); border:1px solid var(--line-strong);
+  padding:7px 10px; border-radius:var(--r-sm); font-size:12px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; margin-bottom:6px; transition:background var(--dur-fast) var(--ease-out);
+}
+.pp-edit-route:hover{background:var(--ctrl-hover);}
+.pp-remove-route{
+  width:100%; background:var(--panel-solid); color:var(--vermilion); border:1px solid var(--vermilion);
+  padding:7px 10px; border-radius:var(--r-sm); font-size:12px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; transition:background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.pp-remove-route:hover{background:var(--vermilion); color:#fff;}
+.pp-remove-route:active{transform:scale(0.97);}
+
 /* ---------- route pins: a proper pin (not the round pandal badge), black
    body / white ring / yellow number roundel — same family, new silhouette so
    a route stop reads as clearly different from a pandal on the map. The
