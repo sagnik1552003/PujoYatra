@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import PANDALS from '../data/pandals.json';
@@ -185,6 +185,19 @@ export default function PujoMap() {
   const mapRef = useRef(null);
   const markerObjsRef = useRef([]);
   const userLocationMarkerRef = useRef(null);
+  const location = useLocation();
+
+  // Landing page's "Explore" link on a featured pandal (Landing.jsx's
+  // showcase section) passes its PANDALS index as ?pandal=<index> so the map
+  // can fly to and highlight that exact record on open. Read once at mount
+  // (into a ref, not state) — it only matters for the map-init effect's
+  // one-time 'load' handler below, by which point markers exist; nothing
+  // here needs to react to it changing later.
+  const initialPandalIdxRef = useRef((() => {
+    const raw = new URLSearchParams(location.search).get('pandal');
+    const idx = raw === null ? NaN : parseInt(raw, 10);
+    return Number.isInteger(idx) && idx >= 0 && idx < PANDALS.length ? idx : null;
+  })());
 
   const { stops, addPandalStop } = useRoute();
   // Popups are built once (on map load) but can be reopened at any later
@@ -516,6 +529,19 @@ export default function PujoMap() {
         stationsVisible: stationsRef.current,
       });
       preloadPOIs();
+
+      // Arrived from a featured-pandal "Explore" link — fly to it and give
+      // it the same pulsing highlight a single search match gets (see
+      // applyFilters' 'search-hit' handling above), rather than dropping the
+      // visitor on the default city-wide view they'd then have to search
+      // for it from. Done after applyFilters' unfiltered pass above so it
+      // doesn't get immediately cleared by it.
+      const targetIdx = initialPandalIdxRef.current;
+      const targetMarker = targetIdx === null ? null : markerObjsRef.current[targetIdx];
+      if (targetMarker) {
+        map.flyTo({ center: targetMarker.getLngLat(), zoom: 16, speed: 0.9 });
+        targetMarker._el.classList.add('search-hit');
+      }
     });
 
     // Arriving here via client-side navigation (e.g. a landing-page Link,
