@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Deshapriya Park","description":"A South Kolkata sarbojanin puja running since 1938, best known for 2015's 88-foot Durga — once the tallest in the world and still the reason a lot of visitors know the name.","url":"https://pujoyatra.com/pandal/deshapriya-park/","address":{"@type":"PostalAddress","addressLocality":"Rasbehari Avenue, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.518780095783523,"longitude":88.3534606962808},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Deshapriya Park</nav>
 <h1>Deshapriya Park</h1>
-<div class="badges"><span class="badge">South Kolkata</span></div>
+<div class="badges"><span class="badge">South Kolkata</span><span class="badge gold-outline">Full guide</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">A South Kolkata sarbojanin puja running since 1938, best known for 2015&#39;s 88-foot Durga — once the tallest in the world and still the reason a lot of visitors know the name.</p>
 <article>
 <p>The sarbojanin (community) Durga Puja on Rasbehari Avenue opposite Deshapriya Park has been running since 1938, making it one of the older community pujas in South Kolkata. For most of its history it drew a steady local crowd; that changed in 2015, when the organisers built a Durga idol 88 feet tall — at the time, the tallest Durga idol ever made. The scale of the project (reported at around ₹2.5 crore, with cement major Star Cement contributing roughly ₹5 crore in sponsorship) meant the sculptors, led by Mintu Pal, built it in fibreglass and cement rather than the traditional clay, simply because clay couldn&#39;t have held its own weight at that height.</p>
@@ -175,11 +198,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Tridhara Sammilani</span><span class="dist">230m</span></li>
-<li><span class="name plain">Matri Mandir</span><span class="dist">290m</span></li>
-<li><span class="name plain">Ballygunge Cultural Association</span><span class="dist">360m</span></li>
-<li><span class="name plain">Samaj Sebi Sangha</span><span class="dist">430m</span></li>
-<li><span class="name plain">Sarat Chatterjee Park Puja Samity (Triangular Park)</span><span class="dist">490m</span></li>
+<li><a class="name" href="/pandal/tridhara-sammilani/">Tridhara Sammilani</a><span class="dist">230m</span></li>
+<li><a class="name" href="/pandal/matri-mandir/">Matri Mandir</a><span class="dist">290m</span></li>
+<li><a class="name" href="/pandal/ballygunge-cultural-association/">Ballygunge Cultural Association</a><span class="dist">360m</span></li>
+<li><a class="name" href="/pandal/samaj-sebi-sangha/">Samaj Sebi Sangha</a><span class="dist">430m</span></li>
+<li><a class="name" href="/pandal/sarat-chatterjee-park-puja-samity-triangular-park/">Sarat Chatterjee Park Puja Samity (Triangular Park)</a><span class="dist">490m</span></li>
   </ul>
 </section>
 <section class="block sources">

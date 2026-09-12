@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Ekdalia Evergreen Club","description":"A Gariahat puja running since 1943 that has built its name on faithful temple-replica pandals — the Golden Temple, Meenakshi Temple, Brihadisvara Temple — rather than chasing pop-culture themes.","url":"https://pujoyatra.com/pandal/ekdalia-evergreen-club/","address":{"@type":"PostalAddress","addressLocality":"Gariahat, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.521228706020462,"longitude":88.36656366862738},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Ekdalia Evergreen Club</nav>
 <h1>Ekdalia Evergreen Club</h1>
-<div class="badges"><span class="badge">South Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">South Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">A Gariahat puja running since 1943 that has built its name on faithful temple-replica pandals — the Golden Temple, Meenakshi Temple, Brihadisvara Temple — rather than chasing pop-culture themes.</p>
 <article>
 <p>Ekdalia Evergreen Club has held its Durga Puja on Ekdalia Road in Ballygunge, near Gariahat in South Kolkata, since 1943. Among the neighbourhood&#39;s cluster of famous pujas, it&#39;s carved out a distinct identity by consistently building close architectural replicas of real temples rather than film sets or global landmarks: the Golden Temple of Vellore in 2012, the Meenakshi Temple in 2016, the Brihadisvara Temple of Thanjavur in 2018, and the Arunachaleswarar Temple of Tiruvannamalai in 2025 are among the builds it&#39;s known for.</p>
@@ -175,11 +198,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Falguni Sangha</span><span class="dist">110m</span></li>
-<li><span class="name plain">Sarodia Sammilani</span><span class="dist">190m</span></li>
-<li><span class="name plain">Singhi Park Sarbojanin</span><span class="dist">340m</span></li>
-<li><span class="name plain">Hindustan Park Purbachal Club</span><span class="dist">470m</span></li>
-<li><span class="name plain">Ballygunge Purba Pally</span><span class="dist">490m</span></li>
+<li><a class="name" href="/pandal/falguni-sangha/">Falguni Sangha</a><span class="dist">110m</span></li>
+<li><a class="name" href="/pandal/sarodia-sammilani/">Sarodia Sammilani</a><span class="dist">190m</span></li>
+<li><a class="name" href="/pandal/singhi-park-sarbojanin/">Singhi Park Sarbojanin</a><span class="dist">340m</span></li>
+<li><a class="name" href="/pandal/hindustan-park-purbachal-club/">Hindustan Park Purbachal Club</a><span class="dist">470m</span></li>
+<li><a class="name" href="/pandal/ballygunge-purba-pally/">Ballygunge Purba Pally</a><span class="dist">490m</span></li>
   </ul>
 </section>
 <section class="block sources">

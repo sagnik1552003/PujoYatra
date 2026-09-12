@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Santosh Mitra Square","description":"Named for a 31-year-old freedom fighter executed by the British in 1931, this Bowbazar square has become one of Kolkata's biggest stages for giant replica pandals.","url":"https://pujoyatra.com/pandal/santosh-mitra-square/","address":{"@type":"PostalAddress","addressLocality":"Sealdah, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.566055582680907,"longitude":88.36565814916705},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Santosh Mitra Square</nav>
 <h1>Santosh Mitra Square</h1>
-<div class="badges"><span class="badge">Central Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">Central Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">Named for a 31-year-old freedom fighter executed by the British in 1931, this Bowbazar square has become one of Kolkata&#39;s biggest stages for giant replica pandals.</p>
 <article>
 <p>Santosh Mitra Square, near Lebutala in Bowbazar, is named after Santosh Kumar Mitra — born in Kolkata on 15 August 1900, and executed by British police at Hijli Detention Camp on 16 September 1931, aged 31, alongside fellow prisoner Tarakeswar Sengupta. Mitra had joined the Indian National Congress before turning to more direct resistance after the Non-Cooperation Movement was called off; he founded the Swaraj Sevak Sangha and was arrested in 1923 in connection with the Shankharitola Murder Case. He had graduated from the University of Calcutta in 1919 and gone on to complete an M.A. and an LL.B.</p>
@@ -175,11 +198,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Ramgopal Saha House Durga Pujo</span><span class="dist">390m</span></li>
-<li><span class="name plain">Akrur Dutta Durga Puja</span><span class="dist">570m</span></li>
-<li><span class="name plain">Taltala Sarbojanin Durgotsav</span><span class="dist">590m</span></li>
-<li><span class="name plain">Chandra Family&#39;s Durga Pujo</span><span class="dist">610m</span></li>
-<li><span class="name plain">Raja Subodh Mallick Square Park Sarbojanin Durgotsav</span><span class="dist">690m</span></li>
+<li><a class="name" href="/pandal/ramgopal-saha-house-durga-pujo/">Ramgopal Saha House Durga Pujo</a><span class="dist">390m</span></li>
+<li><a class="name" href="/pandal/akrur-dutta-durga-puja/">Akrur Dutta Durga Puja</a><span class="dist">570m</span></li>
+<li><a class="name" href="/pandal/taltala-sarbojanin-durgotsav/">Taltala Sarbojanin Durgotsav</a><span class="dist">590m</span></li>
+<li><a class="name" href="/pandal/chandra-family-s-durga-pujo/">Chandra Family&#39;s Durga Pujo</a><span class="dist">610m</span></li>
+<li><a class="name" href="/pandal/raja-subodh-mallick-square-park-sarbojanin-durgotsav/">Raja Subodh Mallick Square Park Sarbojanin Durgotsav</a><span class="dist">690m</span></li>
   </ul>
 </section>
 <section class="block sources">

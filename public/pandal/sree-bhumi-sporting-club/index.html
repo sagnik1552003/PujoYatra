@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Sree Bhumi Sporting Club","description":"A Lake Town puja running since 1969, famous for near-full-scale replicas of global landmarks every single year — from the Vatican to Disneyland to Burj Khalifa.","url":"https://pujoyatra.com/pandal/sree-bhumi-sporting-club/","address":{"@type":"PostalAddress","addressLocality":"Lake Town, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.599006651446828,"longitude":88.40307800287813},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Sree Bhumi Sporting Club</nav>
 <h1>Sree Bhumi Sporting Club</h1>
-<div class="badges"><span class="badge">North-East Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">North-East Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">A Lake Town puja running since 1969, famous for near-full-scale replicas of global landmarks every single year — from the Vatican to Disneyland to Burj Khalifa.</p>
 <article>
 <p>Sree Bhumi Sporting Club, on Canal Street in Lake Town, South Dumdum, has been holding its Durga Puja since 1969. It&#39;s built its identity almost entirely around scale and spectacle: nearly every year since the mid-2010s, the club has recreated a famous global landmark as its pandal, at a size and level of detail unusual even by Kolkata&#39;s own high standards for theme pandals.</p>
@@ -175,11 +198,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Golaghata Sammelani Club</span><span class="dist">440m</span></li>
-<li><span class="name plain">AB Block Abasik Sangha</span><span class="dist">560m</span></li>
-<li><span class="name plain">Lake Town Adhibasi Brinda</span><span class="dist">620m</span></li>
-<li><span class="name plain">Salt Lake AE (Part-1) Durga Puja</span><span class="dist">640m</span></li>
-<li><span class="name plain">Natunpally Pradeep Sangha</span><span class="dist">770m</span></li>
+<li><a class="name" href="/pandal/golaghata-sammelani-club/">Golaghata Sammelani Club</a><span class="dist">440m</span></li>
+<li><a class="name" href="/pandal/ab-block-abasik-sangha/">AB Block Abasik Sangha</a><span class="dist">560m</span></li>
+<li><a class="name" href="/pandal/lake-town-adhibasi-brinda/">Lake Town Adhibasi Brinda</a><span class="dist">620m</span></li>
+<li><a class="name" href="/pandal/salt-lake-ae-part-1-durga-puja/">Salt Lake AE (Part-1) Durga Puja</a><span class="dist">640m</span></li>
+<li><a class="name" href="/pandal/natunpally-pradeep-sangha/">Natunpally Pradeep Sangha</a><span class="dist">770m</span></li>
   </ul>
 </section>
 <section class="block sources">

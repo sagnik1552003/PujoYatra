@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Chetla Agrani Club","description":"A Chetla puja known for elaborate, big-budget devotional builds and for the political weight it draws every year — the club's chief patron is Kolkata's mayor.","url":"https://pujoyatra.com/pandal/chetla-agrani-club/","address":{"@type":"PostalAddress","addressLocality":"Chetla, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.51645102760636,"longitude":88.33683686270126},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Chetla Agrani Club</nav>
 <h1>Chetla Agrani Club</h1>
-<div class="badges"><span class="badge">South Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">South Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">A Chetla puja known for elaborate, big-budget devotional builds and for the political weight it draws every year — the club&#39;s chief patron is Kolkata&#39;s mayor.</p>
 <article>
 <p>Chetla Agrani Club, on Peary Mohan Roy Road in Chetla, South Kolkata, runs one of the city&#39;s higher-profile Durga Pujas — the kind that regularly draws the state&#39;s top political figures on inauguration day, a pattern that&#39;s been widely reported year after year. Kolkata mayor Firhad Hakim serves as the puja&#39;s chief patron.</p>
@@ -175,11 +198,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Chetla Sarbasadharaner Durgotsab</span><span class="dist">330m</span></li>
-<li><span class="name plain">Kolahal Gosthi Club</span><span class="dist">390m</span></li>
-<li><span class="name plain">Alipore Sarbojanin</span><span class="dist">470m</span></li>
-<li><span class="name plain">Nepal Bhattacharjee Street Club</span><span class="dist">480m</span></li>
-<li><span class="name plain">Bengal Boys&#39; Training Association</span><span class="dist">480m</span></li>
+<li><a class="name" href="/pandal/chetla-sarbasadharaner-durgotsab/">Chetla Sarbasadharaner Durgotsab</a><span class="dist">330m</span></li>
+<li><a class="name" href="/pandal/kolahal-gosthi-club/">Kolahal Gosthi Club</a><span class="dist">390m</span></li>
+<li><a class="name" href="/pandal/alipore-sarbojanin/">Alipore Sarbojanin</a><span class="dist">470m</span></li>
+<li><a class="name" href="/pandal/nepal-bhattacharjee-street-club/">Nepal Bhattacharjee Street Club</a><span class="dist">480m</span></li>
+<li><a class="name" href="/pandal/bengal-boys-training-association/">Bengal Boys&#39; Training Association</a><span class="dist">480m</span></li>
   </ul>
 </section>
 <section class="block sources">

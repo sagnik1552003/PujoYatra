@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Bagbazar Sarbojanin Durgotsav","description":"One of Kolkata’s oldest community pujas, tracing back to 1919 and shaped directly by Netaji Subhas Chandra Bose, who was its president for two years in the run-up to World War II.","url":"https://pujoyatra.com/pandal/bagbazar-sarbojanin-durgotsav/","address":{"@type":"PostalAddress","addressLocality":"Bagbazar, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.60450541086316,"longitude":88.36561662605601},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Bagbazar Sarbojanin Durgotsav</nav>
 <h1>Bagbazar Sarbojanin Durgotsav</h1>
-<div class="badges"><span class="badge">North Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">North Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">One of Kolkata’s oldest community pujas, tracing back to 1919 and shaped directly by Netaji Subhas Chandra Bose, who was its president for two years in the run-up to World War II.</p>
 <article>
 <p>Bagbazar Sarbojanin Durgotsav traces its origins to 1919, when it began under the name Nebubagan Baroyari Durga-puja at Sarkar House on Baghbazar Street. Over the following decade it moved several times — to Bagbazar Street in 1924, to Kantapukur in 1925, and to the Bagbazar Kali temple in 1927 — before social worker Nagendra Nath Ghoshal formalised the organisation and gave it its current name around 1926.</p>
@@ -176,11 +199,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Baghbazar Haldar Bari Puja</span><span class="dist">180m</span></li>
-<li><span class="name plain">Bagbazar Palli Durga Pujo</span><span class="dist">380m</span></li>
-<li><span class="name plain">Naba Baghbazar Sarbajanin Durga Puja</span><span class="dist">450m</span></li>
-<li><span class="name plain">Kumortuli Sarbojonin Durgotsab</span><span class="dist">470m</span></li>
-<li><span class="name plain">Shyam Square Sarbojanin Durgotsab</span><span class="dist">500m</span></li>
+<li><a class="name" href="/pandal/baghbazar-haldar-bari-puja/">Baghbazar Haldar Bari Puja</a><span class="dist">180m</span></li>
+<li><a class="name" href="/pandal/bagbazar-palli-durga-pujo/">Bagbazar Palli Durga Pujo</a><span class="dist">380m</span></li>
+<li><a class="name" href="/pandal/naba-baghbazar-sarbajanin-durga-puja/">Naba Baghbazar Sarbajanin Durga Puja</a><span class="dist">450m</span></li>
+<li><a class="name" href="/pandal/kumortuli-sarbojonin-durgotsab/">Kumortuli Sarbojonin Durgotsab</a><span class="dist">470m</span></li>
+<li><a class="name" href="/pandal/shyam-square-sarbojanin-durgotsab/">Shyam Square Sarbojanin Durgotsab</a><span class="dist">500m</span></li>
   </ul>
 </section>
 <section class="block sources">
