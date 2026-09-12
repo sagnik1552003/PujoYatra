@@ -5,7 +5,7 @@
 // ecosystem's own geocoder, not a second paid provider like Google's.
 // Deliberately its own module — same spirit as stations.js — so this stays
 // independently safe to change.
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from './pandals.js';
 
 // Nominatim's `viewbox` *biases* results toward this box rather than
 // restricting to it (no `bounded=1`) — someone might genuinely mean an

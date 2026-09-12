@@ -17,7 +17,7 @@
 //                   raw float's 15+ significant digits)
 // No `id` — decodeShareStops mints fresh ones (see genId in RouteContext),
 // since the id is only ever meaningful to the browser that owns it.
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from './pandals.js';
 import { genId } from '../context/RouteContext.jsx';
 
 const MAX_SHARED_STOPS = 60; // generous; a real pandal-hop route is a handful of stops

@@ -17,8 +17,17 @@ single-file HTML page, ported to React. It has two pages:
   map, optionally starting from your live location, and save/load/delete
   multiple named routes.
 
-No backend. Everything is client-side; persistence is `localStorage`;
-routing/POI data comes from free public APIs (OSRM demo router, Overpass).
+No real backend — no database, no auth, no business logic server-side.
+Persistence is `localStorage`; routing/POI data comes from free public APIs
+(OSRM demo router, Overpass). There is a small `api/` directory of Vercel
+serverless functions, but each one is a thin, stateless pass-through: `/api/overpass`
+proxies Overpass requests server-side (the browser can't call
+`overpass-api.de` directly in production — flaky/missing CORS headers on
+that public instance), and `/api/pandals` serves `src/data/pandals.json`
+over HTTP instead of it being bundled into client JS (see that file's
+section below). Neither one is a "backend" in the sense of owning data or
+state — both are still just reading/forwarding the same static, checked-in
+files this app always had.
 
 ## Stack
 
@@ -41,13 +50,22 @@ catch everything (see Testing below).
 ## File map
 
 ```
+api/
+├── pandals.js                 GET /api/pandals — serves data/pandals.json server-side
+├── overpass.js                 POST /api/overpass — proxies an Overpass query server-side
+└── _overpassCore.js            Shared proxy logic (validation, mirror fallback, cache)
 src/
 ├── main.jsx                  React root
-├── App.jsx                   RouteProvider + HashRouter + Routes(/ and /route)
+├── App.jsx                   Gates on loadPandals(), then RouteProvider + HashRouter + Routes
 ├── styles.css                All styles — design tokens, both pages, all themes
 ├── data/
-│   └── pandals.json           464-pandal dataset (single source of truth for pandal data)
+│   └── pandals.json           464-pandal dataset (single source of truth for pandal data) —
+│                               server-side only; nothing under src/ imports this file
+│                               directly, see lib/pandals.js below
 ├── lib/
+│   ├── pandals.js               loadPandals() + the live PANDALS binding — see "Loading
+│   │                             pandals" below
+│   ├── overpass.js               queryOverpass() — POSTs to /api/overpass (same-origin)
 │   ├── theme.js                MAP_STYLES + getInitialTheme(), shared by both map pages
 │   ├── routeGeometry.js        getRouteGeometry(points) — isolated routing abstraction
 │   └── stations.js             fetchStations() + insertNearbyStations() — "route via metro stations"
@@ -121,6 +139,42 @@ set, the save modal (`saveModal` state, opened by `.route-save-btn`) shows
 both "Update" (overwrite the loaded route) and "Save as new" (`saveRoute(name,
 { asNew: true })`, forks a separate entry, leaves the original untouched)
 — this is the in-context alternative to explicitly forking first.
+
+## Loading pandals — `lib/pandals.js` + the App.jsx gate
+
+`src/data/pandals.json` is no longer imported directly by anything under
+`src/` — that would put all 464 records verbatim into the static JS bundle,
+readable straight out of page source with no scraping effort at all. It's
+fetched once from `/api/pandals` (`api/pandals.js`, which reads that same
+file server-side) via `lib/pandals.js`'s `loadPandals()`. Be clear about
+what this does and doesn't buy you: it stops the data sitting in the JS
+bundle, but `/api/pandals` still hands back the identical full dataset to
+anyone (or any script) that calls it directly — this is not a real
+anti-scraping measure, just a smaller exposure surface.
+
+`lib/pandals.js` exports `PANDALS` as `export let` (not a default export of
+a value) specifically so every `import { PANDALS } from './lib/pandals.js'`
+is a live ES-module binding: once `loadPandals()` resolves and reassigns
+`PANDALS`, every importer sees the populated array without re-importing
+anything. That only works safely because **every consumer — `Landing.jsx`,
+`PujoMap.jsx`, `RoutePlanner.jsx`, `RouteContext.jsx`'s `resolveStop`,
+`lib/stations.js`, `lib/geocode.js`, `lib/shareRoute.js` — assumes `PANDALS`
+is already populated the moment it runs**, same as when it was a
+synchronous JSON import; none of them re-render when it changes later.
+`App.jsx` is what makes that assumption safe: it calls `loadPandals()` once
+and doesn't mount `<RouteProvider>`/`<Routes>` (so nothing above ever
+renders) until it resolves, showing a plain `.app-boot-screen` in the
+meantime. If you add a new top-level consumer of `PANDALS`, it inherits
+this guarantee for free as long as it only mounts through the normal route
+tree — but a `useMemo(() => ..., [])` (or any other "compute once at mount"
+pattern) reading `PANDALS` **outside** that tree (e.g. something rendered
+directly in `App.jsx` above the gate) would freeze on the empty array,
+exactly like the fix for the analogous bug this pattern was designed to
+avoid.
+
+`vite-pandals-dev-plugin.js` mirrors `api/pandals.js` for `npm run dev`
+(same reasoning as `vite-overpass-dev-plugin.js`) — local dev doesn't need
+`vercel dev` for this either.
 
 ## The routing abstraction — `lib/routeGeometry.js`
 

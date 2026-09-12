@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from '../lib/pandals.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getRouteGeometry } from '../lib/routeGeometry.js';
 import { fetchStations, insertNearbyStations } from '../lib/stations.js';

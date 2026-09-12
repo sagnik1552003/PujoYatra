@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from '../lib/pandals.js';
 
 // A route stop is one of:
 //   { id, type: 'pandal', pandalIndex }             — references PANDALS[pandalIndex]

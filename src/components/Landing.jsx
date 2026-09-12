@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from '../lib/pandals.js';
 import { CURATED_ROUTES } from '../data/curatedRoutes.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getPujaCountdown } from '../lib/pujaDates.js';
