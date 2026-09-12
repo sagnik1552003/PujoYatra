@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Kumartuli Park Sarbojanin Durgotsab","description":"Founded in 1931 a few lanes from Kumortuli's potters' colony, and shaped in 1938 by a president who happened to be Netaji Subhas Chandra Bose.","url":"https://pujoyatra.com/pandal/kumartuli-park-sarbojanin-durgotsab/","address":{"@type":"PostalAddress","addressLocality":"Shobhabazar, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.59910153995068,"longitude":88.36145556744692},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Kumartuli Park Sarbojanin Durgotsab</nav>
 <h1>Kumartuli Park Sarbojanin Durgotsab</h1>
-<div class="badges"><span class="badge">North Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">North Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">Founded in 1931 a few lanes from Kumortuli&#39;s potters&#39; colony, and shaped in 1938 by a president who happened to be Netaji Subhas Chandra Bose.</p>
 <article>
 <p>Kumartuli Park Sarbojanin Durgotsab was established in 1931 at Hatkhola, close to Bagbazar and the Sovabazar ferry ghat in North Kolkata (its address today is 1/A Durgacharan Banerjee Street). In 1938, the committee appointed Netaji Subhas Chandra Bose as its president — and it was Bose who proposed a specific, lasting change to the idol itself: switching it from the older ekchala form (Durga and her children framed within a single arch) to the more elaborate panchachala form, as a way of keeping the tradition from growing stagnant.</p>
@@ -175,11 +198,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Sovabazar Sarbojanin</span><span class="dist">220m</span></li>
-<li><span class="name plain">Hatkhola Gosaipara Sarbojonin Durgotsab</span><span class="dist">220m</span></li>
-<li><span class="name plain">Kumortuli Sarbojonin Durgotsab</span><span class="dist">260m</span></li>
-<li><span class="name plain">Sovabazar Sandhani</span><span class="dist">360m</span></li>
-<li><span class="name plain">Beniatola Sarbojonin Durgotsab</span><span class="dist">360m</span></li>
+<li><a class="name" href="/pandal/sovabazar-sarbojanin/">Sovabazar Sarbojanin</a><span class="dist">220m</span></li>
+<li><a class="name" href="/pandal/hatkhola-gosaipara-sarbojonin-durgotsab/">Hatkhola Gosaipara Sarbojonin Durgotsab</a><span class="dist">220m</span></li>
+<li><a class="name" href="/pandal/kumortuli-sarbojonin-durgotsab/">Kumortuli Sarbojonin Durgotsab</a><span class="dist">260m</span></li>
+<li><a class="name" href="/pandal/sovabazar-sandhani/">Sovabazar Sandhani</a><span class="dist">360m</span></li>
+<li><a class="name" href="/pandal/beniatola-sarbojonin-durgotsab/">Beniatola Sarbojonin Durgotsab</a><span class="dist">360m</span></li>
   </ul>
 </section>
 <section class="block sources">

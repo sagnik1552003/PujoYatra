@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"College Square Sarbojanin Durgotsab","description":"The puja that turns College Square's historic pond into part of the pandal itself — an illuminated reflection few other Kolkata pujas can copy simply because few have a body of water to work with.","url":"https://pujoyatra.com/pandal/college-square-sarbojanin-durgotsab/","address":{"@type":"PostalAddress","addressLocality":"Sealdah, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.574607133890595,"longitude":88.3644831251184},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / College Square Sarbojanin Durgotsab</nav>
 <h1>College Square Sarbojanin Durgotsab</h1>
-<div class="badges"><span class="badge">Central Kolkata</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">Central Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">The puja that turns College Square&#39;s historic pond into part of the pandal itself — an illuminated reflection few other Kolkata pujas can copy simply because few have a body of water to work with.</p>
 <article>
 <p>College Square Sarbojanin Durgotsab sits in the middle of Central Kolkata&#39;s College Street neighbourhood, beside Calcutta University and Presidency University, built around the large rectangular tank at the centre of College Square itself. What sets it apart from almost every other pandal in the city is purely geographic: the pond gives the organisers a still, reflective surface to light up, and the puja has leaned into that every year with elaborate waterside illumination that mirrors the pandal back at itself across the water.</p>
@@ -175,10 +198,10 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Pataldanga Basu Mullick Family Durgapujo</span><span class="dist">160m</span></li>
-<li><span class="name plain">Adhibasibrinda - Kanai Dhar Lane</span><span class="dist">250m</span></li>
-<li><span class="name plain">Pallir Yubak Brinda</span><span class="dist">310m</span></li>
-<li><span class="name plain">Madhya Kolkata Uttoran</span><span class="dist">320m</span></li>
+<li><a class="name" href="/pandal/pataldanga-basu-mullick-family-durgapujo/">Pataldanga Basu Mullick Family Durgapujo</a><span class="dist">160m</span></li>
+<li><a class="name" href="/pandal/adhibasibrinda-kanai-dhar-lane/">Adhibasibrinda - Kanai Dhar Lane</a><span class="dist">250m</span></li>
+<li><a class="name" href="/pandal/pallir-yubak-brinda/">Pallir Yubak Brinda</a><span class="dist">310m</span></li>
+<li><a class="name" href="/pandal/madhya-kolkata-uttoran/">Madhya Kolkata Uttoran</a><span class="dist">320m</span></li>
 <li><a class="name" href="/pandal/muhammad-ali-park/">Muhammad Ali Park</a><span class="dist">490m</span></li>
   </ul>
 </section>

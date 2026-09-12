@@ -15,21 +15,30 @@
 // back to the real app (at "/", "/#/explore", "/#/route") rather than a new
 // route bolted onto it.
 //
-// CONTENT MODEL — pilot batch:
+// CONTENT MODEL — two tiers, every pandal gets a page:
 // PANDAL_CONTENT (./pandalContent.mjs) is hand-authored, research-backed
-// editorial content for a first batch of flagship pandals. Only pandals with
-// an entry there get a generated page right now; the rest of pandals.json
-// (450+ entries) intentionally do NOT get a page yet — thin, un-researched
-// pages at scale is exactly the kind of "doorway page" pattern that gets
-// AdSense accounts rejected, so this batch is meant to be reviewed before
-// being expanded. Everything below (slugging, nearby-pandal linking,
-// sitemap, hub) is written to already work with 464 entries once the
-// content batch grows — nothing here needs to change to scale up, only
-// PANDAL_CONTENT does.
+// editorial content for a growing batch of flagship pandals ("full guide"
+// pages — real history, cited sources). Every OTHER pandal in pandals.json
+// still gets a page, but an honest "quick profile" one built only from real
+// data fields already in pandals.json (name, locality, area, coordinates) —
+// no invented history. Each quick profile is still genuinely unique (its own
+// address, map, and nearby-pandals list computed from real distances), which
+// is what keeps 450+ near-identical-looking pages from being the kind of
+// thin "doorway page" pattern that gets AdSense accounts rejected — the
+// content is real, just deliberately not padded with prose that isn't
+// backed by research yet. Full guides get expanded over time by adding more
+// entries to PANDAL_CONTENT; nothing here needs to change when that happens.
+//
+// IMAGES: this build has no way to fetch real photos of pandals (see
+// PHOTO_DIR below) — it only wires up a photo if you've dropped one in
+// yourself. It does NOT scrape or embed photos found on other sites: those
+// belong to the photographers/publications that took them, and republishing
+// them on a site carrying ads is a real infringement risk, not a formality.
 //
 // SITE_URL feeds the canonical tags, sitemap, and JSON-LD — keep it in sync
 // with whatever domain this actually deploys to.
 import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import PANDALS from '../src/data/pandals.json' with { type: 'json' };
@@ -38,6 +47,11 @@ import { PANDAL_CONTENT } from './pandalContent.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
+// Drop a real photo you have the rights to at public/images/pandals/<slug>.jpg
+// (.jpeg/.png/.webp also work) and it's picked up automatically — no code
+// change needed. See public/images/pandals/README.md.
+const PHOTO_DIR = path.join(PUBLIC_DIR, 'images', 'pandals');
+const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 const PANDAL_DIR = path.join(PUBLIC_DIR, 'pandal');
 
 const SITE_URL = 'https://pujoyatra.com';
@@ -70,9 +84,16 @@ function slugFor(name) {
 
 const withSlugs = PANDALS.map((p) => ({ ...p, slug: slugFor(p.n) }));
 const bySlug = new Map(withSlugs.map((p) => [p.slug, p]));
-const pageSlugs = new Set(
-  withSlugs.filter((p) => PANDAL_CONTENT[p.n]).map((p) => p.slug)
-);
+// Every pandal gets a page now, so every slug is linkable in "nearby" lists.
+const pageSlugs = new Set(withSlugs.map((p) => p.slug));
+
+function findPhoto(slug) {
+  for (const ext of PHOTO_EXTENSIONS) {
+    const file = path.join(PHOTO_DIR, `${slug}.${ext}`);
+    if (existsSync(file)) return `/images/pandals/${slug}.${ext}`;
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Haversine distance in metres — same formula used during this feature's own
@@ -235,8 +256,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 `;
 
 const FONT_LINK =
@@ -300,46 +337,38 @@ ${bodyHtml}
 `;
 }
 
-function pandalPageHtml(p) {
-  const content = PANDAL_CONTENT[p.n];
-  const canonical = `${SITE_URL}/pandal/${p.slug}/`;
-  const areaBadge = p.ar;
-  const near = nearbyPandals(p, 5);
+// A small hand-drawn-style alpona/diya line motif, in the same spirit as
+// Landing.jsx's AccentMotif — used as decorative visual interest on pages
+// that don't have a real photo. Purely decorative: it never claims to depict
+// the actual pandal, unlike a photo would.
+function decorativeMotif() {
+  return `<svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg>`;
+}
 
-  const badges = [
-    `<span class="badge">${escapeHtml(areaBadge)}</span>`,
-    p.b ? '<span class="badge gold">Heritage / bonedi bari</span>' : '',
-    p.m ? '<span class="badge sepia">Flagship pandal</span>' : '',
-  ]
-    .filter(Boolean)
-    .join('');
+function photoBlock(p, content) {
+  const photoPath = findPhoto(p.slug);
+  if (photoPath) {
+    const photo = content?.photo;
+    return `<figure class="pandal-photo">
+  <img src="${photoPath}" alt="${escapeHtml(photo?.alt || p.n)}" loading="lazy">
+  ${photo?.credit ? `<figcaption>${photo.creditUrl ? `<a href="${photo.creditUrl}" rel="nofollow noopener" target="_blank">${escapeHtml(photo.credit)}</a>` : escapeHtml(photo.credit)}</figcaption>` : ''}
+</figure>`;
+  }
+  return `<div class="motif-wrap">${decorativeMotif()}</div>`;
+}
 
-  const historyHtml = content.history.map((para) => `<p>${escapeHtml(para)}</p>`).join('\n');
-
-  const sourcesHtml = content.sources
-    .map(
-      (s) =>
-        `<li><a href="${s.url}" rel="nofollow noopener" target="_blank">${escapeHtml(s.title)}</a></li>`
-    )
-    .join('\n');
-
-  const nearbyHtml = near
-    .map((o) => {
-      const label = `${escapeHtml(o.n)} <span class="dist">${fmtMeters(o.dist)}</span>`;
-      if (pageSlugs.has(o.slug)) {
-        return `<li><a class="name" href="/pandal/${o.slug}/">${escapeHtml(o.n)}</a><span class="dist">${fmtMeters(o.dist)}</span></li>`;
-      }
-      return `<li><span class="name plain">${escapeHtml(o.n)}</span><span class="dist">${fmtMeters(o.dist)}</span></li>`;
-    })
-    .join('\n');
-
-  const mapSrc = `https://maps.google.com/maps?q=${p.lat},${p.lng}&z=16&output=embed`;
-
-  const jsonLd = {
+function jsonLdFor(p, canonical, description) {
+  return {
     '@context': 'https://schema.org',
     '@type': 'TouristAttraction',
     name: p.n,
-    description: content.summary,
+    description,
     url: canonical,
     address: {
       '@type': 'PostalAddress',
@@ -354,11 +383,39 @@ function pandalPageHtml(p) {
     },
     isAccessibleForFree: true,
   };
+}
+
+function nearbyHtmlFor(p) {
+  return nearbyPandals(p, 5)
+    .map((o) => {
+      if (pageSlugs.has(o.slug)) {
+        return `<li><a class="name" href="/pandal/${o.slug}/">${escapeHtml(o.n)}</a><span class="dist">${fmtMeters(o.dist)}</span></li>`;
+      }
+      return `<li><span class="name plain">${escapeHtml(o.n)}</span><span class="dist">${fmtMeters(o.dist)}</span></li>`;
+    })
+    .join('\n');
+}
+
+function badgesFor(p, extra) {
+  return [`<span class="badge">${escapeHtml(p.ar)}</span>`, extra, p.b ? '<span class="badge gold">Heritage / bonedi bari</span>' : '', p.m ? '<span class="badge sepia">Flagship pandal</span>' : '']
+    .filter(Boolean)
+    .join('');
+}
+
+// Full researched guide — real history, cited sources.
+function fullGuideHtml(p, content) {
+  const canonical = `${SITE_URL}/pandal/${p.slug}/`;
+  const historyHtml = content.history.map((para) => `<p>${escapeHtml(para)}</p>`).join('\n');
+  const sourcesHtml = content.sources
+    .map((s) => `<li><a href="${s.url}" rel="nofollow noopener" target="_blank">${escapeHtml(s.title)}</a></li>`)
+    .join('\n');
+  const mapSrc = `https://maps.google.com/maps?q=${p.lat},${p.lng}&z=16&output=embed`;
 
   const bodyHtml = `
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / ${escapeHtml(p.n)}</nav>
 <h1>${escapeHtml(p.n)}</h1>
-<div class="badges">${badges}</div>
+<div class="badges">${badgesFor(p, '<span class="badge gold-outline">Full guide</span>')}</div>
+${photoBlock(p, content)}
 <p class="lead">${escapeHtml(content.summary)}</p>
 <article>
 ${historyHtml}
@@ -376,7 +433,7 @@ ${historyHtml}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-${nearbyHtml}
+${nearbyHtmlFor(p)}
   </ul>
 </section>
 <section class="block sources">
@@ -391,15 +448,67 @@ ${sourcesHtml}
     title: `${p.n} — Pujo Yatra`,
     description: content.summary,
     canonical,
-    jsonLd,
+    jsonLd: jsonLdFor(p, canonical, content.summary),
     bodyHtml,
   });
 }
 
+// Quick profile — every fact here comes straight from pandals.json (name,
+// locality, area, heritage/flagship flags, coordinates). No invented
+// history. Still a genuinely unique page per pandal: its own address, map,
+// and nearby-pandal list computed from real distances.
+function quickProfileHtml(p) {
+  const canonical = `${SITE_URL}/pandal/${p.slug}/`;
+  const mapSrc = `https://maps.google.com/maps?q=${p.lat},${p.lng}&z=16&output=embed`;
+  const kindLine = p.b
+    ? 'a heritage (bonedi bari) Durga Puja'
+    : p.m
+    ? 'one of the flagship pandals tracked on the Pujo Yatra map'
+    : 'a community (sarbojanin) Durga Puja pandal';
+  const summary = `${p.n} is ${kindLine} in ${p.a}, part of Pujo Yatra's ${p.ar} cluster.`;
+
+  const bodyHtml = `
+<nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / ${escapeHtml(p.n)}</nav>
+<h1>${escapeHtml(p.n)}</h1>
+<div class="badges">${badgesFor(p, '<span class="badge">Quick profile</span>')}</div>
+${photoBlock(p, null)}
+<p class="lead">${escapeHtml(summary)}</p>
+<section class="note-flag">This is a quick profile built from Pujo Yatra's own pandal database — location and category are real, but the write-up of this pandal's history hasn't been researched yet. <a href="/pandal/">Full guides</a> are being added one by one.</section>
+<section class="block">
+  <h2>On the map</h2>
+  <p>${escapeHtml(p.a)}</p>
+  <div class="map-embed"><iframe src="${mapSrc}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing ${escapeHtml(p.n)}"></iframe></div>
+  <div class="cta-row">
+    <a class="btn primary" href="/#/route">Plan a walking route</a>
+    <a class="btn ghost" href="/#/explore">Open the interactive map</a>
+  </div>
+</section>
+<section class="block">
+  <h2>Nearby pandals</h2>
+  <ul class="nearby">
+${nearbyHtmlFor(p)}
+  </ul>
+</section>
+`;
+
+  return pageShell({
+    title: `${p.n} — Pujo Yatra`,
+    description: summary,
+    canonical,
+    jsonLd: jsonLdFor(p, canonical, summary),
+    bodyHtml,
+  });
+}
+
+function pandalPageHtml(p) {
+  const content = PANDAL_CONTENT[p.n];
+  return content ? fullGuideHtml(p, content) : quickProfileHtml(p);
+}
+
 function hubPageHtml() {
-  const withPages = withSlugs.filter((p) => PANDAL_CONTENT[p.n]);
+  const guideCount = withSlugs.filter((p) => PANDAL_CONTENT[p.n]).length;
   const byArea = new Map();
-  for (const p of withPages) {
+  for (const p of withSlugs) {
     if (!byArea.has(p.ar)) byArea.set(p.ar, []);
     byArea.get(p.ar).push(p);
   }
@@ -408,26 +517,28 @@ function hubPageHtml() {
     .map(([area, list]) => {
       const items = list
         .sort((a, b) => a.n.localeCompare(b.n))
-        .map(
-          (p) =>
-            `<li><a href="/pandal/${p.slug}/">${escapeHtml(p.n)}</a><span class="locality">${escapeHtml(p.a)}</span></li>`
-        )
+        .map((p) => {
+          const tag = PANDAL_CONTENT[p.n]
+            ? '<span class="mini-tag gold">Guide</span>'
+            : '<span class="mini-tag">Profile</span>';
+          return `<li><a href="/pandal/${p.slug}/">${escapeHtml(p.n)}</a> ${tag}<span class="locality">${escapeHtml(p.a)}</span></li>`;
+        })
         .join('\n');
-      return `<h2 class="area-heading">${escapeHtml(area)}</h2><ul class="hub-grid">${items}</ul>`;
+      return `<h2 class="area-heading">${escapeHtml(area)} <span class="area-count">${list.length}</span></h2><ul class="hub-grid">${items}</ul>`;
     })
     .join('\n');
 
   const bodyHtml = `
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / Pandal guides</nav>
 <h1>Pandal guides</h1>
-<p class="lead">The history behind ${withPages.length} of Kolkata's Durga Puja pandals — researched, sourced, and growing. Every pandal here is also on the <a href="/#/explore">interactive map</a>.</p>
-<section class="note-flag">This is a first batch of ${withPages.length} researched pandal pages out of ${withSlugs.length} tracked in Pujo Yatra. More are being added.</section>
+<p class="lead">Every one of the ${withSlugs.length} Durga Puja pandals mapped by Pujo Yatra, with ${guideCount} full researched guides so far and quick profiles for the rest. Every pandal here is also on the <a href="/#/explore">interactive map</a>.</p>
+<section class="note-flag"><span class="mini-tag gold">Guide</span> pages have real, sourced history. <span class="mini-tag">Profile</span> pages are honest quick references built from Pujo Yatra's own location data while their history is researched.</section>
 ${sections}
 `;
 
   return pageShell({
     title: 'Pandal guides — Pujo Yatra',
-    description: `The real history behind ${withPages.length} of Kolkata's Durga Puja pandals, from centuries-old rajbari traditions to today's record-breaking theme pandals.`,
+    description: `Every Durga Puja pandal mapped by Pujo Yatra — ${guideCount} with full researched history, the rest as quick location profiles.`,
     canonical: `${SITE_URL}/pandal/`,
     bodyHtml,
   });
@@ -472,17 +583,48 @@ function robotsTxt() {
 }
 
 // ---------------------------------------------------------------------------
+const PHOTO_README = `Drop a real photo you have the rights to use here, named exactly after the
+pandal's slug (see the URL / the console output of buildPandalPages.mjs):
+
+  sovabazar-rajbari.jpg
+  deshapriya-park.jpg
+  ...
+
+Supported extensions: .jpg, .jpeg, .png, .webp — first match wins.
+buildPandalPages.mjs picks these up automatically, no code change needed.
+
+To credit the photographer/license (required for most Creative Commons
+photos), add a "photo" field to that pandal's entry in
+scripts/pandalContent.mjs:
+
+  photo: {
+    alt: 'Description of the photo',
+    credit: 'Photo by Jane Doe, CC BY-SA 4.0',
+    creditUrl: 'https://link-to-the-original-or-license',
+  },
+
+Do not put in a photo you found on another site/social media without
+checking you actually have the right to reuse it — most pandal photos
+online belong to the photographer or publication that took them, and this
+site carries ads, which raises the stakes on getting that wrong.
+`;
+
 async function main() {
   await rm(PANDAL_DIR, { recursive: true, force: true });
   await mkdir(PANDAL_DIR, { recursive: true });
+  await mkdir(PHOTO_DIR, { recursive: true });
+  if (!existsSync(path.join(PHOTO_DIR, 'README.md'))) {
+    await writeFile(path.join(PHOTO_DIR, 'README.md'), PHOTO_README, 'utf8');
+  }
 
-  const generated = withSlugs.filter((p) => PANDAL_CONTENT[p.n]);
   const missing = Object.keys(PANDAL_CONTENT).filter((n) => !withSlugs.some((p) => p.n === n));
   if (missing.length) {
     console.warn('WARNING: pandalContent.mjs has entries not found in pandals.json:', missing);
   }
 
-  for (const p of generated) {
+  // Every pandal gets a page now: full guide where PANDAL_CONTENT has an
+  // entry, honest quick profile otherwise.
+  for (const p of withSlugs) {
     const dir = path.join(PANDAL_DIR, p.slug);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, 'index.html'), pandalPageHtml(p), 'utf8');
@@ -498,13 +640,13 @@ async function main() {
     `${SITE_URL}/`,
     `${SITE_URL}/pandal/`,
     `${SITE_URL}/privacy-policy/`,
-    ...generated.map((p) => `${SITE_URL}/pandal/${p.slug}/`),
+    ...withSlugs.map((p) => `${SITE_URL}/pandal/${p.slug}/`),
   ];
   await writeFile(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml(sitemapUrls), 'utf8');
   await writeFile(path.join(PUBLIC_DIR, 'robots.txt'), robotsTxt(), 'utf8');
 
-  console.log(`Generated ${generated.length} pandal pages (of ${withSlugs.length} total pandals):`);
-  for (const p of generated) console.log(`  /pandal/${p.slug}/  (${p.n})`);
+  const guideCount = withSlugs.filter((p) => PANDAL_CONTENT[p.n]).length;
+  console.log(`Generated ${withSlugs.length} pandal pages: ${guideCount} full guides, ${withSlugs.length - guideCount} quick profiles.`);
   console.log('Also wrote: /pandal/ hub, /privacy-policy/, /sitemap.xml, /robots.txt');
   console.log(`\nSITE_URL: ${SITE_URL}`);
 }

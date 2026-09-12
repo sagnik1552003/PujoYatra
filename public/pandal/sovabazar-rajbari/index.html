@@ -136,8 +136,24 @@ footer.site-footer a:hover{color:var(--vermilion)}
 .hub-grid .locality{display:block; font-size:.82rem; color:var(--ink-dim); margin-top:2px}
 .area-heading{
   font-family:'Tiro Bangla',serif; font-style:italic; font-size:1.1rem;
-  margin:32px 0 4px; color:var(--sepia);
+  margin:32px 0 4px; color:var(--sepia); display:flex; align-items:baseline; gap:8px;
 }
+.area-count{font-family:'JetBrains Mono',monospace; font-size:.75rem; font-style:normal; color:var(--ink-dim)}
+.mini-tag{
+  display:inline-block; font-size:.65rem; font-weight:700; letter-spacing:.03em;
+  text-transform:uppercase; padding:2px 7px; border-radius:999px; margin-left:6px;
+  background:var(--line); color:var(--ink-dim); vertical-align:middle;
+}
+.mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
+.badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.motif-wrap{margin:20px 0 28px; opacity:.9}
+.pandal-photo{margin:20px 0 28px}
+.pandal-photo img{
+  display:block; width:100%; height:auto; border-radius:var(--r-lg);
+  border:1px solid var(--line);
+}
+.pandal-photo figcaption{font-size:.72rem; color:var(--ink-dim); margin-top:6px; text-align:right}
+.pandal-photo figcaption a{color:var(--ink-dim)}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TouristAttraction","name":"Sovabazar Rajbari","description":"Kolkata's oldest recorded Durga Puja, begun in 1757 by Raja Nabakrishna Deb in the aftermath of the Battle of Plassey — still run inside the same rajbari, with rituals unchanged for over two and a half centuries.","url":"https://pujoyatra.com/pandal/sovabazar-rajbari/","address":{"@type":"PostalAddress","addressLocality":"Shobhabazar, Kolkata","addressRegion":"West Bengal","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":22.59640305276041,"longitude":88.36740115395511},"isAccessibleForFree":true}</script>
 </head>
@@ -156,7 +172,14 @@ footer.site-footer a:hover{color:var(--vermilion)}
 
 <nav class="breadcrumb"><a href="/">Pujo Yatra</a> / <a href="/pandal/">Pandal guides</a> / Sovabazar Rajbari</nav>
 <h1>Sovabazar Rajbari</h1>
-<div class="badges"><span class="badge">North Kolkata</span><span class="badge gold">Heritage / bonedi bari</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="badges"><span class="badge">North Kolkata</span><span class="badge gold-outline">Full guide</span><span class="badge gold">Heritage / bonedi bari</span><span class="badge sepia">Flagship pandal</span></div>
+<div class="motif-wrap"><svg class="motif" viewBox="0 0 200 60" width="100%" height="60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M10 30 Q 30 10, 50 30 T 90 30 T 130 30 T 170 30 T 190 30" stroke="var(--gold)" stroke-width="1.5" opacity="0.6"/>
+<circle cx="100" cy="30" r="6" stroke="var(--vermilion)" stroke-width="1.5" opacity="0.7"/>
+<circle cx="100" cy="30" r="2" fill="var(--vermilion)" opacity="0.7"/>
+<path d="M40 30 Q 45 20, 50 30 Q 45 40, 40 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+<path d="M150 30 Q 155 20, 160 30 Q 155 40, 150 30 Z" stroke="var(--sepia)" stroke-width="1.2" opacity="0.6"/>
+</svg></div>
 <p class="lead">Kolkata&#39;s oldest recorded Durga Puja, begun in 1757 by Raja Nabakrishna Deb in the aftermath of the Battle of Plassey — still run inside the same rajbari, with rituals unchanged for over two and a half centuries.</p>
 <article>
 <p>The Sovabazar Rajbari puja is usually cited as the first Durga Puja held in Kolkata by an Indian family, dating to 1757 — the same year the East India Company defeated Siraj-ud-Daulah at the Battle of Plassey. Its founder, Raja Nabakrishna Dev, had worked closely with the British in the years leading up to that battle (he had served as a munshi, or clerical assistant, to Warren Hastings), and the puja is remembered as much as a victory celebration as a religious one — thrown, by most accounts, partly to host Robert Clive and other East India Company officers at the newly built Sovabazar palace.</p>
@@ -176,11 +199,11 @@ footer.site-footer a:hover{color:var(--vermilion)}
 <section class="block">
   <h2>Nearby pandals</h2>
   <ul class="nearby">
-<li><span class="name plain">Grey Street Sarbojanin Durgotsab Committee</span><span class="dist">140m</span></li>
-<li><span class="name plain">Shyampukur Sanghatirtha Durga Puja Samity</span><span class="dist">190m</span></li>
-<li><span class="name plain">9 Palli Sarbajanin Durgatsab</span><span class="dist">270m</span></li>
-<li><span class="name plain">Sovabazar Burtolla Sarbojanin Durgotsav Samity</span><span class="dist">330m</span></li>
-<li><span class="name plain">Jagat Mukherjee Park</span><span class="dist">380m</span></li>
+<li><a class="name" href="/pandal/grey-street-sarbojanin-durgotsab-committee/">Grey Street Sarbojanin Durgotsab Committee</a><span class="dist">140m</span></li>
+<li><a class="name" href="/pandal/shyampukur-sanghatirtha-durga-puja-samity/">Shyampukur Sanghatirtha Durga Puja Samity</a><span class="dist">190m</span></li>
+<li><a class="name" href="/pandal/9-palli-sarbajanin-durgatsab/">9 Palli Sarbajanin Durgatsab</a><span class="dist">270m</span></li>
+<li><a class="name" href="/pandal/sovabazar-burtolla-sarbojanin-durgotsav-samity/">Sovabazar Burtolla Sarbojanin Durgotsav Samity</a><span class="dist">330m</span></li>
+<li><a class="name" href="/pandal/jagat-mukherjee-park/">Jagat Mukherjee Park</a><span class="dist">380m</span></li>
   </ul>
 </section>
 <section class="block sources">
