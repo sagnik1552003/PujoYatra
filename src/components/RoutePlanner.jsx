@@ -265,6 +265,37 @@ export default function RoutePlanner() {
     clearShareParam();
   };
 
+  // ---------- arriving from a pandal blog page's "Plan a walking route" ----------
+  // scripts/buildPandalPages.mjs's generated pages link here as
+  // /#/route?addPandal=<pandalIndex> — same ?pandal=<idx> convention
+  // PujoMap's featured-pandal links already use. Unlike ?share= above, this
+  // never needs a confirm-before-overwrite step: adding one pandal is
+  // already non-destructive (addPandalStop no-ops if it's already in the
+  // route, same as the main map's "+ Add to Route" popup button), so it
+  // just happens immediately regardless of what's already in the workspace.
+  const addPandalParam = searchParams.get('addPandal');
+  const clearAddPandalParam = () =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('addPandal');
+        return next;
+      },
+      { replace: true }
+    );
+  useEffect(() => {
+    if (addPandalParam === null) return;
+    const idx = parseInt(addPandalParam, 10);
+    const p = Number.isInteger(idx) ? PANDALS[idx] : undefined;
+    clearAddPandalParam(); // strip immediately so this can't re-fire for the same link
+    if (!p) return; // bad/stale index (dataset changed under an old link) — fail soft
+    const already = isPandalInRoute(idx);
+    addPandalStop(idx);
+    flyToFitLocsWhenReady([{ name: p.n, subtitle: p.ar, lat: p.lat, lng: p.lng }]);
+    showToast(already ? `${p.n} is already in your route.` : `Added ${p.n} to your route.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addPandalParam]);
+
   // ---------- sharing the current route ----------
   const handleShareClick = async () => {
     const url = buildShareUrl(stops);

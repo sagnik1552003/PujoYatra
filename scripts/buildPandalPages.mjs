@@ -82,7 +82,13 @@ function slugFor(name) {
   return count === 0 ? base : `${base}-${count + 1}`;
 }
 
-const withSlugs = PANDALS.map((p) => ({ ...p, slug: slugFor(p.n) }));
+// `idx` is this pandal's position in PANDALS (map() preserves order) — the
+// same index RouteContext/RoutePlanner already use to reference a pandal
+// stop (`{ type: 'pandal', pandalIndex }`), so the "Plan a walking route"
+// CTA below can tell the Route Planner exactly which pandal to add via
+// ?addPandal=<idx>, the same convention PujoMap's ?pandal=<idx> already
+// established for "fly to and highlight this one".
+const withSlugs = PANDALS.map((p, idx) => ({ ...p, slug: slugFor(p.n), idx }));
 const bySlug = new Map(withSlugs.map((p) => [p.slug, p]));
 // Every pandal gets a page now, so every slug is linkable in "nearby" lists.
 const pageSlugs = new Set(withSlugs.map((p) => p.slug));
@@ -426,7 +432,7 @@ ${historyHtml}
   <p>${escapeHtml(p.a)}</p>
   <div class="map-embed"><iframe src="${mapSrc}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing ${escapeHtml(p.n)}"></iframe></div>
   <div class="cta-row">
-    <a class="btn primary" href="/#/route">Plan a walking route</a>
+    <a class="btn primary" href="/#/route?addPandal=${p.idx}">Plan a walking route</a>
     <a class="btn ghost" href="/#/explore">Open the interactive map</a>
   </div>
 </section>
@@ -479,7 +485,7 @@ ${photoBlock(p, null)}
   <p>${escapeHtml(p.a)}</p>
   <div class="map-embed"><iframe src="${mapSrc}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing ${escapeHtml(p.n)}"></iframe></div>
   <div class="cta-row">
-    <a class="btn primary" href="/#/route">Plan a walking route</a>
+    <a class="btn primary" href="/#/route?addPandal=${p.idx}">Plan a walking route</a>
     <a class="btn ghost" href="/#/explore">Open the interactive map</a>
   </div>
 </section>
