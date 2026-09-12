@@ -445,6 +445,23 @@ body.landing-scroll #root {
 }
 .curated-cta:hover { gap: 9px; }
 
+/* ---------- 06 pandal-history guide teasers — reuses the curated-list/
+   curated-item/curated-region/curated-blurb/curated-cta card kit above
+   verbatim (same "hairline box, no shadow" cell), since it's the same
+   "here are a few real destinations, click through" pattern as curated
+   routes. Only the section wrapper and the closing "see all" link below
+   the grid are new. Plain --bg (no panel/border band) so it alternates
+   against curated routes' --panel-solid band rather than reading as a
+   continuation of it. ---------- */
+.section-guides { padding: clamp(40px, 8vh, 90px) 24px clamp(64px, 9vh, 100px); }
+.guides-more {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: fit-content; margin: 28px auto 0;
+  color: var(--vermilion); text-decoration: none; font-size: 13px; font-weight: 500;
+  transition: gap 160ms var(--ease-out);
+}
+.guides-more:hover { gap: 9px; }
+
 /* ---------- footer ---------- */
 .landing-footer {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
