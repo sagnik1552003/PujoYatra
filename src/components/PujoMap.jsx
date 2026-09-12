@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from '../lib/pandals.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { queryOverpass } from '../lib/overpass.js';
 import { buildGoogleMapsUrl } from '../lib/googleMaps.js';

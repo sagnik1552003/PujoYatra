@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { overpassDevPlugin } from './vite-overpass-dev-plugin.js';
+import { pandalsDevPlugin } from './vite-pandals-dev-plugin.js';
 
 export default defineConfig(({ mode }) => {
   // Load .env files with no prefix filter so a server-only var like
@@ -12,7 +13,7 @@ export default defineConfig(({ mode }) => {
   if (env.OVERPASS_API_URL) process.env.OVERPASS_API_URL = env.OVERPASS_API_URL;
 
   return {
-    plugins: [react(), overpassDevPlugin()],
+    plugins: [react(), overpassDevPlugin(), pandalsDevPlugin()],
     server: {
       port: 5173,
       host: true

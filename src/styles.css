@@ -146,6 +146,40 @@ html,body,#root{
   -webkit-font-smoothing:antialiased;
 }
 .app{position:relative;height:100vh;width:100vw;}
+
+/* Shown by App.jsx while the pandal dataset is being fetched from
+   /api/pandals (or if that fetch fails) — briefly, before any real route
+   mounts. Deliberately plain: solid --bg/--ink tokens only, no
+   backdrop-filter/transparency and no animation, so it needs no separate
+   carve-out in the reduced-motion/reduced-transparency/prefers-contrast
+   media queries below — there's nothing in it those would need to touch. */
+.app-boot-screen{
+  height:100vh;width:100vw;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;
+  background:var(--bg);
+  color:var(--ink-dim);
+  text-align:center;
+  padding:0 24px;
+}
+.app-boot-mark{
+  font-family:'Anton','Tiro Bangla',serif;
+  font-size:34px;
+  color:var(--gold);
+}
+.app-boot-screen p{margin:0;font-size:14px;max-width:32ch;}
+.app-boot-retry{
+  margin-top:4px;
+  padding:8px 18px;
+  border:1px solid var(--line-strong);
+  border-radius:var(--r-sm);
+  background:var(--panel-solid);
+  color:var(--ink);
+  font:500 13px/1 'Hind Siliguri',sans-serif;
+  cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-out);
+}
+.app-boot-retry:hover{background:var(--ctrl-hover);}
 #map{position:absolute;inset:0;background:var(--bg);}
 .maplibregl-map{font-family:'Hind Siliguri',sans-serif;}
 

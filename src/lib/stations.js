@@ -7,7 +7,7 @@
 // PujoMap.jsx, but that's just the raw HTTP-with-fallback-mirrors
 // transport — each file still builds its own query and processes its own
 // result independently.
-import PANDALS from '../data/pandals.json';
+import { PANDALS } from './pandals.js';
 import { queryOverpass } from './overpass.js';
 
 function computeBBox() {
