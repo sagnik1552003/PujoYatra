@@ -272,6 +272,27 @@ footer.site-footer a:hover{color:var(--vermilion)}
 }
 .mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
 .badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.guides-controls{
+  position:sticky; top:0; z-index:2; margin:24px 0 4px; padding:14px 0 12px;
+  background:var(--bg); border-bottom:1px solid var(--line);
+}
+.guides-search{
+  display:block; width:100%; padding:11px 14px; border:1px solid var(--line-strong);
+  border-radius:var(--r-md); background:var(--panel); color:var(--ink);
+  font:inherit; font-size:.95rem;
+}
+.guides-search:focus{outline:2px solid var(--vermilion); outline-offset:1px}
+.guides-filter-row{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap}
+.guides-filter-row select{
+  padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r-sm);
+  background:var(--panel); color:var(--ink); font:inherit; font-size:.85rem;
+}
+.guides-count{margin:10px 0 0; font-size:.78rem; color:var(--ink-dim); font-family:'JetBrains Mono',monospace}
+.guides-empty{
+  margin:28px 0; padding:16px; text-align:center; color:var(--ink-dim);
+  border:1px dashed var(--line-strong); border-radius:var(--r-md); font-size:.9rem;
+}
+.area-group[hidden], .hub-grid li[hidden]{display:none}
 .motif-wrap{margin:20px 0 28px; opacity:.9}
 .pandal-photo{margin:20px 0 28px}
 .pandal-photo img{
@@ -511,6 +532,14 @@ function pandalPageHtml(p) {
   return content ? fullGuideHtml(p, content) : quickProfileHtml(p);
 }
 
+// This page is fully crawlable/JS-free by default — every <li> below is
+// real markup in the raw HTML, present whether or not the script at the
+// bottom runs (a crawler, or a visitor with JS disabled, still sees the
+// complete list). The search box and filters are a progressive-enhancement
+// layer on top: plain vanilla JS toggling a `hidden` attribute, no build
+// step or framework needed for one page. Filters match what's already
+// visibly on the page — the Guide/Profile tag and the area groupings —
+// rather than inventing criteria nothing else here surfaces.
 function hubPageHtml() {
   const guideCount = withSlugs.filter((p) => PANDAL_CONTENT[p.n]).length;
   const byArea = new Map();
@@ -518,19 +547,25 @@ function hubPageHtml() {
     if (!byArea.has(p.ar)) byArea.set(p.ar, []);
     byArea.get(p.ar).push(p);
   }
-  const sections = [...byArea.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([area, list]) => {
+  const sortedAreas = [...byArea.keys()].sort((a, b) => a.localeCompare(b));
+  const areaOptions = sortedAreas
+    .map((area) => `<option value="${escapeHtml(area)}">${escapeHtml(area)}</option>`)
+    .join('\n');
+
+  const sections = sortedAreas
+    .map((area) => {
+      const list = byArea.get(area);
       const items = list
         .sort((a, b) => a.n.localeCompare(b.n))
         .map((p) => {
-          const tag = PANDAL_CONTENT[p.n]
+          const isGuide = !!PANDAL_CONTENT[p.n];
+          const tag = isGuide
             ? '<span class="mini-tag gold">Guide</span>'
             : '<span class="mini-tag">Profile</span>';
-          return `<li><a href="/pandal/${p.slug}/">${escapeHtml(p.n)}</a> ${tag}<span class="locality">${escapeHtml(p.a)}</span></li>`;
+          return `<li data-name="${escapeHtml(p.n)}" data-locality="${escapeHtml(p.a)}" data-type="${isGuide ? 'guide' : 'profile'}"><a href="/pandal/${p.slug}/">${escapeHtml(p.n)}</a> ${tag}<span class="locality">${escapeHtml(p.a)}</span></li>`;
         })
         .join('\n');
-      return `<h2 class="area-heading">${escapeHtml(area)} <span class="area-count">${list.length}</span></h2><ul class="hub-grid">${items}</ul>`;
+      return `<section class="area-group" data-area="${escapeHtml(area)}"><h2 class="area-heading">${escapeHtml(area)} <span class="area-count">${list.length}</span></h2><ul class="hub-grid">${items}</ul></section>`;
     })
     .join('\n');
 
@@ -539,7 +574,68 @@ function hubPageHtml() {
 <h1>Pandal guides</h1>
 <p class="lead">Every one of the ${withSlugs.length} Durga Puja pandals mapped by Pujo Yatra, with ${guideCount} full researched guides so far and quick profiles for the rest. Every pandal here is also on the <a href="/#/explore">interactive map</a>.</p>
 <section class="note-flag"><span class="mini-tag gold">Guide</span> pages have real, sourced history. <span class="mini-tag">Profile</span> pages are honest quick references built from Pujo Yatra's own location data while their history is researched.</section>
+<div class="guides-controls">
+  <input type="search" id="guideSearch" class="guides-search" placeholder="Search a pandal or a para…" autocomplete="off" aria-label="Search pandal guides">
+  <div class="guides-filter-row">
+    <select id="guideType" aria-label="Filter by page type">
+      <option value="all">All pages</option>
+      <option value="guide">Full guides only</option>
+      <option value="profile">Quick profiles only</option>
+    </select>
+    <select id="guideArea" aria-label="Filter by area">
+      <option value="all">All areas</option>
+${areaOptions}
+    </select>
+  </div>
+  <p class="guides-count" id="guidesCount" role="status"></p>
+</div>
+<p class="guides-empty" id="guidesEmpty" hidden>No pandals match your search.</p>
 ${sections}
+<script>
+(function () {
+  var searchInput = document.getElementById('guideSearch');
+  var typeSelect = document.getElementById('guideType');
+  var areaSelect = document.getElementById('guideArea');
+  var countEl = document.getElementById('guidesCount');
+  var emptyEl = document.getElementById('guidesEmpty');
+  var groups = Array.prototype.slice.call(document.querySelectorAll('.area-group'));
+  var totalCount = document.querySelectorAll('.hub-grid li').length;
+
+  function applyFilters() {
+    var q = searchInput.value.trim().toLowerCase();
+    var type = typeSelect.value;
+    var area = areaSelect.value;
+    var shown = 0;
+
+    groups.forEach(function (group) {
+      var areaMatches = area === 'all' || area === group.getAttribute('data-area');
+      var groupShown = 0;
+
+      Array.prototype.forEach.call(group.querySelectorAll('li'), function (li) {
+        var name = (li.getAttribute('data-name') || '').toLowerCase();
+        var locality = (li.getAttribute('data-locality') || '').toLowerCase();
+        var typeMatches = type === 'all' || type === li.getAttribute('data-type');
+        var textMatches = !q || name.indexOf(q) !== -1 || locality.indexOf(q) !== -1;
+        var visible = areaMatches && typeMatches && textMatches;
+        li.hidden = !visible;
+        if (visible) { groupShown += 1; shown += 1; }
+      });
+
+      group.hidden = groupShown === 0;
+    });
+
+    countEl.textContent = shown === totalCount
+      ? 'Showing all ' + totalCount + ' pandals.'
+      : 'Showing ' + shown + ' of ' + totalCount + ' pandals.';
+    emptyEl.hidden = shown !== 0;
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+  typeSelect.addEventListener('change', applyFilters);
+  areaSelect.addEventListener('change', applyFilters);
+  applyFilters();
+})();
+</script>
 `;
 
   return pageShell({

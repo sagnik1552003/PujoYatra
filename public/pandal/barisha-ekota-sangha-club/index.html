@@ -146,6 +146,27 @@ footer.site-footer a:hover{color:var(--vermilion)}
 }
 .mini-tag.gold{background:var(--gold-soft); color:var(--gold-ink)}
 .badge.gold-outline{border-color:var(--gold); color:var(--gold-ink)}
+.guides-controls{
+  position:sticky; top:0; z-index:2; margin:24px 0 4px; padding:14px 0 12px;
+  background:var(--bg); border-bottom:1px solid var(--line);
+}
+.guides-search{
+  display:block; width:100%; padding:11px 14px; border:1px solid var(--line-strong);
+  border-radius:var(--r-md); background:var(--panel); color:var(--ink);
+  font:inherit; font-size:.95rem;
+}
+.guides-search:focus{outline:2px solid var(--vermilion); outline-offset:1px}
+.guides-filter-row{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap}
+.guides-filter-row select{
+  padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r-sm);
+  background:var(--panel); color:var(--ink); font:inherit; font-size:.85rem;
+}
+.guides-count{margin:10px 0 0; font-size:.78rem; color:var(--ink-dim); font-family:'JetBrains Mono',monospace}
+.guides-empty{
+  margin:28px 0; padding:16px; text-align:center; color:var(--ink-dim);
+  border:1px dashed var(--line-strong); border-radius:var(--r-md); font-size:.9rem;
+}
+.area-group[hidden], .hub-grid li[hidden]{display:none}
 .motif-wrap{margin:20px 0 28px; opacity:.9}
 .pandal-photo{margin:20px 0 28px}
 .pandal-photo img{
