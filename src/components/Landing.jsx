@@ -382,6 +382,55 @@ function MapPreview() {
   );
 }
 
+// ---------- shared shape for both hotspot exit transitions (desktop only) ----------
+// Explore -> map and About -> about page both push the camera toward a
+// point already painted into the illustration — the receding street on
+// the left for Explore, the pandal's own gate on the right for About
+// (see .hero.is-exiting / .hero.is-exiting-about in styles.landing.css) —
+// while a full-bleed scrim rises to that spot's own haze/glow color, so
+// reaching full opacity reads as arriving at (or being swallowed by) that
+// specific place, not an unrelated fade to black. navigate() only fires
+// once the scrim is fully opaque, so the actual Landing -> destination
+// swap happens completely hidden underneath it. A matching sessionStorage
+// flag (read once and cleared — see PujoMap.jsx / About.jsx) lets the
+// destination page play a brief fade *from* that same tone on arrival, so
+// the transition reads as one continuous motion rather than a fade-to-
+// black followed by an unrelated pop-in.
+// Both hotspots share this one implementation (rather than each having
+// its own copy) specifically so they can't drift apart and reintroduce a
+// bug independently — this exact logic already had one real bug (a React
+// StrictMode double-invoke edge case, fixed in PujoMap.jsx's arrival-fade
+// effect) that a second hand-written copy could easily reintroduce.
+function useHotspotTransition(navigate, flagKey, path) {
+  const firedRef = useRef(false);
+  const [exiting, setExiting] = useState(false);
+
+  const handleClick = (e) => {
+    // modified clicks (new tab, new window, etc.) should behave like a
+    // normal link — only a plain left click gets the cinematic treatment
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // this hotspot only ever exists on desktop (display:none on mobile),
+    // but a click handler can technically still be invoked programmatically
+    if (!window.matchMedia('(min-width: 861px)').matches) return;
+    e.preventDefault();
+    if (firedRef.current) return; // already mid-transition
+    firedRef.current = true;
+
+    try {
+      sessionStorage.setItem(flagKey, '1');
+    } catch {
+      /* sessionStorage unavailable (private mode etc.) — the destination
+         page simply won't play its arrival fade; navigation still proceeds */
+    }
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setExiting(true);
+    window.setTimeout(() => navigate(path), reduceMotion ? 0 : 780);
+  };
+
+  return { exiting, handleClick };
+}
+
 export default function Landing() {
   const rootRef = useRef(null);
   const heroRef = useRef(null);
@@ -391,47 +440,16 @@ export default function Landing() {
   useHeroParallax(heroRef);
   const { active: activeHeadline, before: beforeHeadline } = useHeroHeadlineLoop(HERO_HEADLINES.length);
 
-  // ---------- Explore -> map cinematic transition (desktop only) ----------
-  // Rather than an instant route swap, this pushes the camera down the
-  // illustration's own receding street — transform-origin is set to where
-  // it curves away and fades into haze on the left (see .hero.is-exiting
-  // in styles.landing.css) — while a full-bleed scrim rises to that same
-  // haze color, so reaching full opacity reads as being swallowed by the
-  // mist you're running toward, not an unrelated fade to black. navigate()
-  // only fires once that scrim is fully opaque, so the actual Landing ->
-  // PujoMap swap happens completely hidden underneath it. A matching flag
-  // (sessionStorage, read once and cleared — see
-  // PujoMap.jsx) lets the map page play a brief fade-*from* the same tone
-  // on arrival, so the transition reads as one continuous motion instead
-  // of a fade-to-black followed by an unrelated pop-in. That flag is only
-  // ever set here, on this desktop-only click, so every other way of
-  // reaching /explore (the nav link, a saved bookmark, browser back, or
-  // mobile, where this hotspot doesn't exist at all) is completely
-  // unaffected and renders exactly as it always has.
-  const exploreTransitionRef = useRef(false);
-  const [exploreTransition, setExploreTransition] = useState(false);
-  const handleExploreClick = (e) => {
-    // modified clicks (new tab, new window, etc.) should behave like a
-    // normal link — only a plain left click gets the cinematic treatment
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    // this hotspot only ever exists on desktop (display:none on mobile),
-    // but a click handler can technically still be invoked programmatically
-    if (!window.matchMedia('(min-width: 861px)').matches) return;
-    e.preventDefault();
-    if (exploreTransitionRef.current) return; // already mid-transition
-    exploreTransitionRef.current = true;
-
-    try {
-      sessionStorage.setItem('pj-explore-transition', '1');
-    } catch {
-      /* sessionStorage unavailable (private mode etc.) — the map page
-         simply won't play its arrival fade; navigation still proceeds */
-    }
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setExploreTransition(true);
-    window.setTimeout(() => navigate('/explore'), reduceMotion ? 0 : 780);
-  };
+  const { exiting: exploreTransition, handleClick: handleExploreClick } = useHotspotTransition(
+    navigate,
+    'pj-explore-transition',
+    '/explore'
+  );
+  const { exiting: aboutTransition, handleClick: handleAboutClick } = useHotspotTransition(
+    navigate,
+    'pj-about-transition',
+    '/about'
+  );
 
   useEffect(() => {
     // The rest of the app is a fixed, non-scrolling viewport (see
@@ -467,7 +485,10 @@ export default function Landing() {
   return (
     <div className="landing" ref={rootRef}>
       {/* ---------- 01 — hero: split editorial composition ---------- */}
-      <section className={`hero${exploreTransition ? ' is-exiting' : ''}`} ref={heroRef}>
+      <section
+        className={`hero${exploreTransition ? ' is-exiting' : ''}${aboutTransition ? ' is-exiting-about' : ''}`}
+        ref={heroRef}
+      >
         {/* desktop-only parallax layer — see useHeroParallax + the
             min-width:861px block in styles.landing.css. Hidden by default,
             so this is a no-op on mobile. */}
@@ -478,9 +499,9 @@ export default function Landing() {
             .hero-streetlight-hit is the hover target: a plain invisible
             region roughly over the pole/lanterns, so hovering elsewhere in
             the hero doesn't trigger it.
-            Not aria-hidden on the outer wrapper any more — it now holds a
-            real navigation link (the Explore hotspot below), which needs
-            to stay reachable by assistive tech; the purely decorative
+            Not aria-hidden on the outer wrapper any more — it now holds two
+            real navigation links (the Explore and About hotspots below),
+            which need to stay reachable by assistive tech; the purely decorative
             hover-trigger div still carries its own aria-hidden. */}
         <div className="hero-streetlight">
           <div className="hero-streetlight-hit" aria-hidden="true"></div>
@@ -494,15 +515,18 @@ export default function Landing() {
               bleed layer sized identically to .hero-streetlight (same
               inset/cover/center), so — like the streetlight over the
               backdrop — it lands pixel-aligned wherever the artist actually
-              painted it, with no hand-tuned coordinates. Explore is real
-              navigation; About has no page to go to yet, so it gets the
-              same hover/cursor affordance without a click handler — a
-              future hotspot, not a dead link. */}
+              painted it, with no hand-tuned coordinates. Both are now real
+              navigation, each into its own cinematic transition (see
+              useHotspotTransition above); each also gets its own
+              independent hover "pop" — see .hero-hotspot-explore:has(...)
+              / .hero-hotspot-about:has(...) in styles.landing.css — on top
+              of (not instead of) the pair's shared reveal, so hovering one
+              doesn't visually affect the other. */}
           <div className="hero-hotspot hero-hotspot-explore">
             <Link to="/explore" className="hero-hotspot-hit" aria-label="Explore the pandal map" onClick={handleExploreClick}></Link>
           </div>
-          <div className="hero-hotspot hero-hotspot-about" aria-hidden="true">
-            <div className="hero-hotspot-hit hero-hotspot-hit-about"></div>
+          <div className="hero-hotspot hero-hotspot-about">
+            <Link to="/about" className="hero-hotspot-hit" aria-label="About Pujo Yatra" onClick={handleAboutClick}></Link>
           </div>
         </div>
         {/* the scrim the exit transition rises through — see the

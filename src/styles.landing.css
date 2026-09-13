@@ -42,6 +42,11 @@ body.landing-scroll #root {
   --land-ivory-dim: rgba(246, 237, 224, 0.62);
   --land-ivory-faint: rgba(246, 237, 224, 0.16);
   --land-border: rgba(246, 237, 224, 0.18);
+  /* the warm glow inside the pandal's gate arch — sampled directly from
+     the source art (both Homepage's own gate and About's own archway
+     land within a few RGB values of each other), used only by the About
+     exit transition's scrim, see .hero.is-exiting-about further down */
+  --land-amber: #f0b070;
   --land-font-display: 'Anton', 'Hind Siliguri', sans-serif;
   --land-font-mono: 'JetBrains Mono', monospace;
   --land-r: 6px;
@@ -439,15 +444,13 @@ body.landing-scroll #root {
     min-height: 0; flex-shrink: 0;
     width: min(100vw, calc(100svh * 16 / 9));
     height: min(100svh, calc(100vw * 9 / 16));
-    /* the Explore exit transition (see .hero.is-exiting further down) —
-       origin is the receding row of streetlamps on the illustration's
-       left side, where the street curves away and fades into haze. A
-       scale anchored there doesn't just "zoom the picture up"; content
-       near the origin barely moves while everything else (the gate, the
-       crowd, the right-hand buildings) swings outward past the frame
-       edges — which is exactly how a street looks when you're actually
-       running down it, not standing still looking at a doorway. */
-    transform-origin: 10% 68%;
+    /* transform-origin is set per exit direction below (.hero.is-exiting /
+       .hero.is-exiting-about), not here — Explore and About rush toward
+       two different painted points, so they need two different origins.
+       A scale anchored at either doesn't just "zoom the picture up";
+       content near the origin barely moves while everything else swings
+       outward past the frame edges — which is exactly how a scene looks
+       when you're actually running through it, not standing still. */
     transition: transform 780ms cubic-bezier(0.65, 0, 1, 1);
   }
   /* the decorative alpona/grain texture and every other pre-existing
@@ -556,8 +559,8 @@ body.landing-scroll #root {
     transform: translate3d(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 4px), 0) translateY(6px) scale(0.96);
     transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s linear 260ms;
   }
-  .hero-hotspot-explore { background-image: url('/images/Explore button-1.png'); }
-  .hero-hotspot-about { background-image: url('/images/About button-1.png'); }
+  .hero-hotspot-explore { background-image: url('/images/Explore button-2.png'); }
+  .hero-hotspot-about { background-image: url('/images/About button -2.png'); }
   /* revealed together with the lamp's own pop, on a short stagger (80ms)
      so the sequence reads as "lamp lifts, then its signs catch up" rather
      than the whole group snapping into place at once. Same dual trigger as
@@ -583,6 +586,22 @@ body.landing-scroll #root {
   .hero-hotspot-explore .hero-hotspot-hit { left: 13%; top: 41%; width: 20%; height: 9%; }
   .hero-hotspot-about .hero-hotspot-hit { left: 46%; top: 49%; width: 14%; height: 9%; }
 
+  /* each sign's own independent pop — layered on top of (not instead of)
+     the pair's shared reveal above, and triggered only by *that specific*
+     sign's own hit region, so hovering Explore never visually affects
+     About and vice versa. The outer :has(.hero-hotspot-hit:hover) on
+     .hero-streetlight is logically redundant (a sign can only actually be
+     :hover-able once revealed, i.e. once that outer condition is already
+     true — pointer-events stays none until then) but is kept anyway
+     specifically to outweigh the shared-reveal rule's own specificity
+     (0,4,0) — without it this would tie and depend on source order to
+     win, which is fragile; this way it's unambiguous regardless of order. */
+  .hero-streetlight:has(.hero-hotspot-hit:hover) .hero-hotspot-explore:has(.hero-hotspot-hit:hover),
+  .hero-streetlight:has(.hero-hotspot-hit:hover) .hero-hotspot-about:has(.hero-hotspot-hit:hover) {
+    transform: translate3d(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 4px), 0) translateY(-5px) scale(1.08);
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2)) drop-shadow(0 0 12px rgba(226, 161, 33, 0.4));
+  }
+
   /* the foreground (brand + clock) drifts too, just far less than the
      background — that gap between how much each layer moves is what
      reads as depth rather than the whole page just sliding as one image */
@@ -597,32 +616,41 @@ body.landing-scroll #root {
   /* ---------- Explore -> map exit transition ----------
      .is-exiting is added by Landing.jsx the instant Explore is clicked.
      The push-in is .hero's own transform (set up above, next to
-     transform-origin, now anchored on the receding street rather than the
-     gate); everything inside it — backdrop, streetlight, signs, all with
-     their own independent parallax transforms already — scales and rushes
-     down that street together as one group, for free, just from being its
-     children. The topbar (chrome, not "world") drops out quickly instead
-     of ballooning in size with everything else.
-     The scrim rises to fully opaque over the same 780ms the zoom takes,
-     using --land-ivory — not the hero's usual dark night tone, but the
-     actual haze color already painted at the far end of that street
-     (sampled directly from the source art: #f6ebdc, near-identical to
-     this existing token) — so reaching full opacity reads as "swallowed
-     by the mist you were just running into", not an unrelated fade to
-     black. navigate() (in Landing.jsx) only fires once this finishes, so
-     the actual Landing -> PujoMap swap happens completely hidden behind a
-     fully opaque frame. */
-  .hero.is-exiting { transform: scale(2.3); }
-  .hero.is-exiting .hero-topbar { opacity: 0; }
+     transform-origin — .is-exiting anchors on the receding street (left),
+     .is-exiting-about on the pandal's own gate (right, where its glowing
+     archway already sits in the illustration); everything inside .hero —
+     backdrop, streetlight, signs, all with their own independent parallax
+     transforms already — scales and rushes toward whichever point is
+     active together as one group, for free, just from being its children.
+     The topbar (chrome, not "world") drops out quickly instead of
+     ballooning in size with everything else.
+     Each scrim color matches what's actually at its own destination:
+     .is-exiting rises to --land-ivory, the haze at the far end of the
+     street (sampled from the source art: #f6ebdc, essentially this same
+     token); .is-exiting-about rises to --land-amber, the gate's own glow
+     (sampled from both Homepage's gate and About page background.png's
+     archway — they land within a few RGB values of each other). Reaching
+     full opacity this way reads as arriving at that specific place, not
+     an unrelated fade to black. navigate() (in Landing.jsx) only fires
+     once the scrim finishes, so the actual Landing -> destination swap
+     happens completely hidden behind a fully opaque frame. */
+  .hero.is-exiting { transform-origin: 10% 68%; transform: scale(2.3); }
+  .hero.is-exiting-about { transform-origin: 66% 58%; transform: scale(2.3); }
+  .hero.is-exiting .hero-topbar,
+  .hero.is-exiting-about .hero-topbar { opacity: 0; }
   .hero-exit-scrim {
     display: block;
     position: absolute; inset: 0; z-index: 10;
     background: var(--land-ivory);
     opacity: 0;
     pointer-events: none;
+    /* only opacity transitions — background isn't listed, so the color
+       swap between the two exit states is instant, not an animated blend */
     transition: opacity 780ms cubic-bezier(0.4, 0, 1, 1);
   }
-  .hero.is-exiting .hero-exit-scrim { opacity: 1; pointer-events: auto; }
+  .hero.is-exiting-about .hero-exit-scrim { background: var(--land-amber); }
+  .hero.is-exiting .hero-exit-scrim,
+  .hero.is-exiting-about .hero-exit-scrim { opacity: 1; pointer-events: auto; }
 
   /* nothing below the hero is part of the specified desktop homepage.
      .landing-footer needs !important: its own base rule (display:flex)
