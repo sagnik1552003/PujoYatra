@@ -208,6 +208,63 @@ export default function PujoMap() {
   const [menuOpen, setMenuOpen] = useState(getInitialMenuOpen);
   const [theme, setTheme] = useState(getInitialTheme);
 
+  // ---------- arrival fade, only when reached via the Landing page's
+  // Explore-to-map cinematic transition (see Landing.jsx's handleExploreClick
+  // and .hero-exit-scrim) — a one-shot sessionStorage flag, read and cleared
+  // immediately below so it can never replay on a refresh, browser back, or
+  // any other way of reaching this page. Landing.jsx only ever sets this
+  // flag from its desktop-only Explore hotspot, so this stays false — and
+  // renders nothing — for every other path here (the header nav link, a
+  // bookmark, back/forward) and for mobile (where that hotspot doesn't
+  // exist at all), exactly as before this feature existed.
+  const [showArrivalFade, setShowArrivalFade] = useState(false);
+  const [arrivalFadeOut, setArrivalFadeOut] = useState(false);
+  // Guards against React 18 StrictMode's dev-only double-invocation of
+  // effects (mount -> cleanup -> re-mount, synchronously). A ref survives
+  // that cycle (unlike the sessionStorage flag, which the *first*
+  // invocation already consumes), so it's what actually prevents the
+  // second invocation from doing anything — see the no-cleanup note below
+  // for why that matters here specifically.
+  const arrivalHandledRef = useRef(false);
+  useEffect(() => {
+    if (arrivalHandledRef.current) return;
+    arrivalHandledRef.current = true;
+
+    let cameFromExploreTransition = false;
+    try {
+      if (sessionStorage.getItem('pj-explore-transition') === '1') {
+        sessionStorage.removeItem('pj-explore-transition');
+        cameFromExploreTransition = window.matchMedia('(min-width: 861px)').matches;
+      }
+    } catch {
+      /* sessionStorage unavailable — just skip the arrival fade */
+    }
+    if (!cameFromExploreTransition) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    setShowArrivalFade(true);
+    // hold one fully-opaque frame so the browser actually paints it before
+    // the fade-out transition starts, rather than batching both into one
+    // paint and skipping the animation entirely
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setArrivalFadeOut(true));
+    });
+    window.setTimeout(() => setShowArrivalFade(false), 700);
+    // Deliberately no cleanup that cancels the rAF/timeout above. This
+    // *was* the actual bug (confirmed by testing): a cleanup here runs
+    // unconditionally as part of StrictMode's synthetic teardown between
+    // the two invocations — cancelling the first invocation's pending
+    // rAF/timeout — while the second invocation's sessionStorage read
+    // finds nothing (already consumed) and exits immediately without
+    // rescheduling anything, permanently stranding the overlay at full
+    // opacity. arrivalHandledRef is what actually makes the second
+    // invocation a no-op; leaving these timers uncancelled is what lets
+    // the first invocation's animation complete normally. The only
+    // remaining edge case — a real navigation away within 700ms of
+    // arriving — just means a state update fires on an unmounted
+    // component, which React 18 already no-ops safely.
+  }, []);
+
   // ---------- "suggest a missing pandal" flow ----------
   // 'idle' -> 'placing' (waiting for a map tap) -> 'form' (pin dropped,
   // details form open) -> 'success' (summary ready to copy/share)
@@ -739,6 +796,10 @@ export default function PujoMap() {
   return (
     <div className="app">
       <div id="map" ref={mapContainerRef}></div>
+
+      {showArrivalFade && (
+        <div className={`map-arrival-fade${arrivalFadeOut ? ' fade-out' : ''}`} aria-hidden="true"></div>
+      )}
 
       <header>
         <div className="header-inner">

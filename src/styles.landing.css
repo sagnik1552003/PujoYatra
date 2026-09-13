@@ -121,6 +121,10 @@ body.landing-scroll #root {
 /* desktop-only foreground streetlight — same reasoning, see the
    min-width:861px block for the actual image/transform/hover. */
 .hero-streetlight { display: none; }
+/* the two hover-revealed signs on the streetlight — same reasoning again. */
+.hero-hotspot { display: none; }
+/* the Explore -> map exit-transition scrim — same reasoning again. */
+.hero-exit-scrim { display: none; }
 
 .hero-topbar {
   position: relative; z-index: 1;
@@ -406,7 +410,46 @@ body.landing-scroll #root {
    on — .hero{background:var(--land-night)}, .hero::before/::after
    — are never overwritten here either. ============================================================ */
 @media (min-width: 861px) {
-  .hero { grid-template-columns: 1fr; }
+  /* .hero's art layers (.hero-bg-layer, .hero-streetlight, .hero-hotspot)
+     all use background-size:cover on a box they assume is exactly 16:9 —
+     the native ratio of every source PNG. As long as that's true, cover
+     and contain are equivalent (nothing to crop or letterbox within the
+     box itself), which is what let every earlier hover-region percentage
+     stay correct without recalculating anything.
+     Before this, .hero itself was NOT 16:9 — it was forced to fill the
+     full viewport (100vw x 100svh) regardless of the browser's actual
+     aspect ratio, which is exactly what made cover crop the artwork on
+     any monitor that isn't exactly 16:9.
+     Fix: lock .hero itself to 16:9, sized as large as that ratio allows
+     inside the viewport (the standard "largest N:9 box that fits" min()
+     formula below), and let .landing center that box — the true empty
+     space (whatever the viewport's own aspect ratio leaves over) becomes
+     deliberate letterbox/pillarbox bars in the hero's own existing
+     --land-night tone, rather than the artwork being cropped to hide it.
+     Nothing inside .hero needed to change for this — every layer, hover
+     region, and hotspot position is still a percentage of *this* box, and
+     this box is now actually the shape they were always designed for. */
+  .landing {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100svh;
+    background: var(--land-night);
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: 0; flex-shrink: 0;
+    width: min(100vw, calc(100svh * 16 / 9));
+    height: min(100svh, calc(100vw * 9 / 16));
+    /* the Explore exit transition (see .hero.is-exiting further down) —
+       origin is the receding row of streetlamps on the illustration's
+       left side, where the street curves away and fades into haze. A
+       scale anchored there doesn't just "zoom the picture up"; content
+       near the origin barely moves while everything else (the gate, the
+       crowd, the right-hand buildings) swings outward past the frame
+       edges — which is exactly how a street looks when you're actually
+       running down it, not standing still looking at a doorway. */
+    transform-origin: 10% 68%;
+    transition: transform 780ms cubic-bezier(0.65, 0, 1, 1);
+  }
   /* the decorative alpona/grain texture and every other pre-existing
      hero element are all "not explicitly mentioned" — removed on desktop */
   .hero::before,
@@ -460,33 +503,126 @@ body.landing-scroll #root {
     transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1), filter 380ms var(--ease-out);
     will-change: transform;
   }
-  /* the actual hover target — an invisible region roughly over the pole
-     and lanterns, not the whole full-bleed layer, so only hovering the
-     streetlight itself (not anywhere in the hero) triggers the pop.
-     cursor:pointer is the only "interactive" cue added — there's no click
-     handler, on purpose (a future affordance, not a feature yet). */
+  /* the hover target itself — an invisible region over the pole/lanterns
+     *and* widened left/right to also cover where the two signs land
+     (.hero-hotspot-hit below), rather than just the pole alone. That
+     widening matters: the signs only exist while this region (or a
+     revealed sign itself — see the :has() list two rules down) is
+     hovered, so if the trigger were pole-width only, moving the cursor
+     from the lamp toward a newly-revealed sign would exit the trigger
+     zone partway there and hide it again before it could be clicked.
+     Still doesn't cover the whole hero — hovering elsewhere in it does
+     nothing. */
   .hero-streetlight-hit {
-    position: absolute; left: 28%; top: 10%; width: 26%; height: 88%;
+    position: absolute; left: 12%; top: 10%; width: 50%; height: 88%;
     pointer-events: auto;
     cursor: pointer;
   }
   /* the pop: a small lift + scale layered on top of the same parallax
      transform (not a replacement for it), plus a soft gold glow — reads as
-     "this is about to do something" without a real button ever appearing */
-  .hero-streetlight:has(.hero-streetlight-hit:hover) {
+     "this is about to do something" without a real button ever appearing.
+     Triggered by hovering either the lamp's own region above *or* a
+     revealed sign's hit area (.hero-hotspot-hit, declared further down) —
+     the second clause is what keeps everything visible for the moment
+     it takes to actually move the cursor onto a sign and click it. */
+  .hero-streetlight:has(.hero-streetlight-hit:hover),
+  .hero-streetlight:has(.hero-hotspot-hit:hover) {
     transform: translate3d(calc(var(--px, 0) * 28px), calc((var(--py, 0) * 28px) - 10px), 0) scale(1.02);
     filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.3)) drop-shadow(0 0 18px rgba(226, 161, 33, 0.4));
   }
+
+  /* ---------- the two hover-revealed signs ----------
+     Same full-bleed/inset/cover/center sizing as .hero-streetlight itself,
+     so each PNG's hand-painted label lands in its own correct spot with no
+     hand-tuned coordinates — both files share the same 1920x1080 canvas as
+     the streetlight and backdrop. Both PNGs are genuine alpha-transparent
+     cutouts (verified — unlike streetlight-main.png, no blend-mode trick
+     needed here).
+     Hidden via opacity+visibility (not just opacity) so the real Explore
+     link isn't focusable/discoverable by keyboard or a screen reader while
+     it's invisible; visibility flips instantly on reveal and only after
+     the fade-out finishes on hide (see the transition-delay split below).
+     A small extra parallax offset (4px) on top of whatever .hero-streetlight
+     itself is already doing (inherited automatically, since these are its
+     children) is the "maintain the same depth treatment" ask — enough to
+     read as its own object hanging slightly nearer than the lamp, not a
+     decal glued flat onto it. */
+  .hero-hotspot {
+    display: block;
+    position: absolute; inset: -24px;
+    background-size: cover; background-position: center;
+    pointer-events: none;
+    opacity: 0; visibility: hidden;
+    transform: translate3d(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 4px), 0) translateY(6px) scale(0.96);
+    transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s linear 260ms;
+  }
+  .hero-hotspot-explore { background-image: url('/images/Explore button-1.png'); }
+  .hero-hotspot-about { background-image: url('/images/About button-1.png'); }
+  /* revealed together with the lamp's own pop, on a short stagger (80ms)
+     so the sequence reads as "lamp lifts, then its signs catch up" rather
+     than the whole group snapping into place at once. Same dual trigger as
+     the lamp's own pop above — either the lamp region or a sign itself
+     already being hovered keeps the whole group visible. */
+  .hero-streetlight:has(.hero-streetlight-hit:hover) .hero-hotspot,
+  .hero-streetlight:has(.hero-hotspot-hit:hover) .hero-hotspot {
+    opacity: 1; visibility: visible;
+    transform: translate3d(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 4px), 0) translateY(0) scale(1);
+    transition: opacity 260ms var(--ease-out) 80ms, transform 260ms var(--ease-out) 80ms, visibility 0s linear 0s;
+  }
+  /* the actual clickable areas, cropped to roughly where each label's
+     lettering sits within the shared canvas (measured directly from the
+     source files, not eyeballed) — pointer-events only turn on once the
+     group is actually visible, so nothing is clickable while hidden. */
+  .hero-hotspot-hit {
+    position: absolute;
+    display: block;
+    cursor: pointer;
+  }
+  .hero-streetlight:has(.hero-streetlight-hit:hover) .hero-hotspot-hit,
+  .hero-streetlight:has(.hero-hotspot-hit:hover) .hero-hotspot-hit { pointer-events: auto; }
+  .hero-hotspot-explore .hero-hotspot-hit { left: 13%; top: 41%; width: 20%; height: 9%; }
+  .hero-hotspot-about .hero-hotspot-hit { left: 46%; top: 49%; width: 14%; height: 9%; }
+
   /* the foreground (brand + clock) drifts too, just far less than the
      background — that gap between how much each layer moves is what
      reads as depth rather than the whole page just sliding as one image */
   .hero-topbar {
     grid-column: 1 / -1;
     transform: translate3d(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 5px), 0);
-    transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms var(--ease-out);
   }
   .hero-brand { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 2px 14px rgba(0, 0, 0, 0.3); }
   .hero-clock { display: flex; }
+
+  /* ---------- Explore -> map exit transition ----------
+     .is-exiting is added by Landing.jsx the instant Explore is clicked.
+     The push-in is .hero's own transform (set up above, next to
+     transform-origin, now anchored on the receding street rather than the
+     gate); everything inside it — backdrop, streetlight, signs, all with
+     their own independent parallax transforms already — scales and rushes
+     down that street together as one group, for free, just from being its
+     children. The topbar (chrome, not "world") drops out quickly instead
+     of ballooning in size with everything else.
+     The scrim rises to fully opaque over the same 780ms the zoom takes,
+     using --land-ivory — not the hero's usual dark night tone, but the
+     actual haze color already painted at the far end of that street
+     (sampled directly from the source art: #f6ebdc, near-identical to
+     this existing token) — so reaching full opacity reads as "swallowed
+     by the mist you were just running into", not an unrelated fade to
+     black. navigate() (in Landing.jsx) only fires once this finishes, so
+     the actual Landing -> PujoMap swap happens completely hidden behind a
+     fully opaque frame. */
+  .hero.is-exiting { transform: scale(2.3); }
+  .hero.is-exiting .hero-topbar { opacity: 0; }
+  .hero-exit-scrim {
+    display: block;
+    position: absolute; inset: 0; z-index: 10;
+    background: var(--land-ivory);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 780ms cubic-bezier(0.4, 0, 1, 1);
+  }
+  .hero.is-exiting .hero-exit-scrim { opacity: 1; pointer-events: auto; }
 
   /* nothing below the hero is part of the specified desktop homepage.
      .landing-footer needs !important: its own base rule (display:flex)
