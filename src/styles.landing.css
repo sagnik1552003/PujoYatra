@@ -114,6 +114,13 @@ body.landing-scroll #root {
   background-size: 140px 140px;
   mix-blend-mode: overlay;
 }
+/* desktop-only parallax background photo (see useHeroParallax in
+   Landing.jsx) — hidden by default so it's inert on mobile; the actual
+   image/transform only exist inside the min-width:861px block below. */
+.hero-bg-layer { display: none; }
+/* desktop-only foreground streetlight — same reasoning, see the
+   min-width:861px block for the actual image/transform/hover. */
+.hero-streetlight { display: none; }
 
 .hero-topbar {
   position: relative; z-index: 1;
@@ -139,6 +146,81 @@ body.landing-scroll #root {
 .hero-nav-btn:hover { background: rgba(246, 237, 224, 0.09); border-color: rgba(246, 237, 224, 0.4); }
 .hero-nav-btn:active { transform: scale(0.95); }
 .hero-nav-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hero-topbar-actions { display: flex; align-items: center; gap: 14px; }
+
+/* ---------- desktop world-clock chip: Apple-style liquid glass ----------
+   Hidden by default (and thus on mobile, untouched by the max-width:860px
+   block below) — only shown inside the min-width:861px block further down,
+   alongside the rest of the desktop-only hero background change. */
+.hero-clock {
+  position: relative;
+  display: none;
+  align-items: center; gap: 10px;
+  padding: 7px 8px 7px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.hero-clock-readout { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.hero-clock-time {
+  font-family: var(--land-font-mono); font-size: 15px; font-weight: 600;
+  color: var(--land-ivory); font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+}
+.hero-clock-date {
+  font-family: var(--land-font-mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--land-ivory-dim); margin-top: 1px;
+}
+/* the zone control — a plain button, no background/border of its own past
+   the hairline divider, so it reads as part of the one glass chip rather
+   than a separate control sitting on top of it */
+.hero-clock-zone-btn {
+  display: flex; align-items: center; gap: 4px;
+  margin: 0; padding: 5px 4px 5px 10px;
+  border: none; border-left: 1px solid rgba(255, 255, 255, 0.18);
+  background: none;
+  color: var(--land-ivory);
+  font-family: var(--land-font-mono); font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 160ms var(--ease-out);
+}
+.hero-clock-zone-btn:hover,
+.hero-clock-zone-btn.open { opacity: 0.75; }
+.hero-clock-zone-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hero-clock-zone-caret { transition: transform 200ms var(--ease-out); flex-shrink: 0; }
+.hero-clock-zone-btn.open .hero-clock-zone-caret { transform: rotate(180deg); }
+
+/* the open list — same glass material as the chip itself, so it reads as
+   the chip continuing rather than a different kind of surface */
+.hero-clock-zone-list {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 2;
+  list-style: none; margin: 0; padding: 6px;
+  min-width: 140px;
+  border-radius: 14px;
+  background: rgba(30, 22, 18, 0.55);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  animation: hero-clock-list-in 160ms var(--ease-out) both;
+}
+@keyframes hero-clock-list-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-clock-zone-option {
+  display: block; width: 100%;
+  padding: 7px 10px; border: none; border-radius: 8px;
+  background: none; color: var(--land-ivory-dim);
+  font-family: var(--land-font-mono); font-size: 11px; letter-spacing: 0.03em; text-align: left;
+  cursor: pointer;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.hero-clock-zone-option:hover { background: rgba(255, 255, 255, 0.1); color: var(--land-ivory); }
+.hero-clock-zone-option.selected { color: var(--gold); }
+.hero-clock-zone-option:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
 /* ---------- left panel: illustration slot ---------- */
 .hero-visual {
@@ -307,6 +389,114 @@ body.landing-scroll #root {
 }
 .btn-hero-secondary:hover { background: rgba(246, 237, 224, 0.09); border-color: rgba(246, 237, 224, 0.4); }
 .btn-hero-secondary:active { transform: translateY(1px); }
+
+/* ============================================================
+   desktop-only homepage — reduced to exactly three things:
+   the "Homepage (without lamp)" background, the site name (top-left), and
+   the world-clock chip (top-right). Everything else that exists
+   for mobile — headline, copy, discover/plan grid, stats, CTAs,
+   the Map/Routes nav, decorative texture, and every section below
+   the hero — is hidden here, and *only* here.
+
+   Scoped strictly to min-width:861px, the exact inverse of the
+   max-width:860px mobile block further down, so none of this can
+   ever touch what mobile renders: mobile keeps the original full
+   hero (headline, CTAs, nav, below-the-fold sections, all of it)
+   completely untouched, and the base (unscoped) rules it relies
+   on — .hero{background:var(--land-night)}, .hero::before/::after
+   — are never overwritten here either. ============================================================ */
+@media (min-width: 861px) {
+  .hero { grid-template-columns: 1fr; }
+  /* the decorative alpona/grain texture and every other pre-existing
+     hero element are all "not explicitly mentioned" — removed on desktop */
+  .hero::before,
+  .hero::after { content: none; }
+  .hero-visual,
+  .hero-nav,
+  .hero-content { display: none; }
+  /* the background photo lives on its own layer (not .hero's own
+     background) specifically so it can be moved with `transform` for the
+     parallax below — animating `transform` stays on the compositor;
+     animating `background-position` does not. No scrim over it: with the
+     text column gone, nothing needs one to stay legible except the brand
+     mark and clock chip, which get their own text-shadow/glass instead
+     (see .hero-brand and .hero-clock), so the artwork stays fully clean. */
+  .hero-bg-layer {
+    display: block;
+    position: absolute; inset: -24px; z-index: 0;
+    pointer-events: none;
+    background-image: url('/images/Homepage (without lamp).png');
+    background-size: cover; background-position: center;
+    transform: translate3d(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 18px), 0) scale(1.03);
+    transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+  /* the foreground streetlight from the same illustration, as its own
+     layer sitting just above the backdrop — the backdrop is deliberately
+     the "(without lamp)" variant, with this exact streetlight painted out,
+     so this layer is the only copy of it and is the one thing on the page
+     that can pop up. Full-bleed and sized/positioned identically to
+     .hero-bg-layer (same inset, cover, center) specifically so it lands
+     pixel-aligned in the empty spot the backdrop left for it, at any
+     viewport size, rather than needing hand-tuned coordinates that would
+     only hold at one width.
+     The source PNG has an opaque white backdrop, not real transparency
+     (verified — it isn't a cutout); mix-blend-mode:darken fakes it: white
+     contributes nothing to a "darken" blend, so only the pole/lanterns/
+     banners actually show, without touching the real file.
+     It moves with the same parallax as the backdrop, plus a bit more (28px
+     vs 18px) — sitting nearer the "camera" than the backdrop is what a real
+     foreground object would do, and what makes it read as its own object
+     rather than a decal on the photo. */
+  .hero-streetlight {
+    display: block;
+    position: absolute; inset: -24px; z-index: 0;
+    pointer-events: none;
+    background-image: url('/images/streetlight-main.png');
+    background-size: cover; background-position: center;
+    mix-blend-mode: darken;
+    transform-origin: 38% 78%;
+    transform: translate3d(calc(var(--px, 0) * 28px), calc(var(--py, 0) * 28px), 0);
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1), filter 380ms var(--ease-out);
+    will-change: transform;
+  }
+  /* the actual hover target — an invisible region roughly over the pole
+     and lanterns, not the whole full-bleed layer, so only hovering the
+     streetlight itself (not anywhere in the hero) triggers the pop.
+     cursor:pointer is the only "interactive" cue added — there's no click
+     handler, on purpose (a future affordance, not a feature yet). */
+  .hero-streetlight-hit {
+    position: absolute; left: 28%; top: 10%; width: 26%; height: 88%;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  /* the pop: a small lift + scale layered on top of the same parallax
+     transform (not a replacement for it), plus a soft gold glow — reads as
+     "this is about to do something" without a real button ever appearing */
+  .hero-streetlight:has(.hero-streetlight-hit:hover) {
+    transform: translate3d(calc(var(--px, 0) * 28px), calc((var(--py, 0) * 28px) - 10px), 0) scale(1.02);
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.3)) drop-shadow(0 0 18px rgba(226, 161, 33, 0.4));
+  }
+  /* the foreground (brand + clock) drifts too, just far less than the
+     background — that gap between how much each layer moves is what
+     reads as depth rather than the whole page just sliding as one image */
+  .hero-topbar {
+    grid-column: 1 / -1;
+    transform: translate3d(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 5px), 0);
+    transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hero-brand { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 2px 14px rgba(0, 0, 0, 0.3); }
+  .hero-clock { display: flex; }
+
+  /* nothing below the hero is part of the specified desktop homepage.
+     .landing-footer needs !important: its own base rule (display:flex)
+     sits later in the file and would otherwise win the cascade tie at
+     equal specificity, regardless of this media query. */
+  .section-map,
+  .section-chapters,
+  .section-showcase { display: none; }
+  .landing-footer { display: none !important; }
+}
 
 /* ============================================================
    below-the-fold — app-theme-aware editorial continuation

@@ -21,6 +21,132 @@ const SHOWCASE_NAMES = [
 
 const HERO_IMAGE_SRC = '/images/pujo-hero.jpg';
 
+// Desktop-only world-clock chip (see HeroClock below) — 'local' is resolved
+// to `undefined` at format time, which tells Intl.DateTimeFormat to use the
+// browser's own zone rather than a named one. Kolkata leads the list since
+// that's the one time genuinely relevant to every visitor of this app,
+// wherever they're checking in from.
+const CLOCK_ZONES = [
+  { id: 'Asia/Kolkata', label: 'Kolkata' },
+  { id: 'local', label: 'Local time' },
+  { id: 'UTC', label: 'UTC' },
+  { id: 'Europe/London', label: 'London' },
+  { id: 'America/New_York', label: 'New York' },
+  { id: 'Asia/Dubai', label: 'Dubai' },
+  { id: 'Asia/Singapore', label: 'Singapore' },
+  { id: 'Australia/Sydney', label: 'Sydney' },
+];
+
+// A small liquid-glass time chip for the hero's top-right corner — live
+// (ticks every second so a minute rollover never lags more than a second),
+// with a selectable time zone. Desktop-only: hidden by default in CSS and
+// only revealed inside the `min-width:861px` block in styles.landing.css,
+// so it never appears — and never costs a render tree change — on mobile.
+//
+// The zone picker is a custom button + listbox rather than a native
+// <select>: a native select's open dropdown is OS-chrome and can't be
+// themed to actually match the glass chip, and its open/close timing isn't
+// fully ours to control either. This version opens only on a click of the
+// zone control itself, and closes on an outside click, Escape, or picking
+// an option.
+function HeroClock() {
+  const [now, setNow] = useState(() => new Date());
+  const [zone, setZone] = useState('Asia/Kolkata');
+  const [zoneOpen, setZoneOpen] = useState(false);
+  const clockRef = useRef(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!zoneOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (clockRef.current && !clockRef.current.contains(e.target)) setZoneOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setZoneOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [zoneOpen]);
+
+  // Intl treats a missing timeZone as "use the environment's own" — exactly
+  // what the 'Local time' option should mean, so it maps to undefined
+  // rather than to a hardcoded zone string.
+  const resolvedZone = zone === 'local' ? undefined : zone;
+  const timeLabel = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: resolvedZone,
+      }).format(now);
+    } catch {
+      return '--:--';
+    }
+  }, [now, resolvedZone]);
+  const dateLabel = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        timeZone: resolvedZone,
+      }).format(now);
+    } catch {
+      return '';
+    }
+  }, [now, resolvedZone]);
+  const activeZone = CLOCK_ZONES.find((z) => z.id === zone) ?? CLOCK_ZONES[0];
+
+  return (
+    <div className="hero-clock" ref={clockRef}>
+      <div className="hero-clock-readout">
+        <span className="hero-clock-time">{timeLabel}</span>
+        <span className="hero-clock-date">{dateLabel}</span>
+      </div>
+      <button
+        type="button"
+        className={`hero-clock-zone-btn${zoneOpen ? ' open' : ''}`}
+        onClick={() => setZoneOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={zoneOpen}
+      >
+        <span>{activeZone.label}</span>
+        <svg className="hero-clock-zone-caret" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {zoneOpen && (
+        <ul className="hero-clock-zone-list" role="listbox" aria-label="Time zone">
+          {CLOCK_ZONES.map((z) => (
+            <li key={z.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={z.id === zone}
+                className={`hero-clock-zone-option${z.id === zone ? ' selected' : ''}`}
+                onClick={() => {
+                  setZone(z.id);
+                  setZoneOpen(false);
+                }}
+              >
+                {z.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // The hero's headline loops through these continuously (see
 // useHeroHeadlineLoop below) — real product messaging, not filler, each one
 // a genuine facet of what the app does. Every entry is three lines so the
@@ -73,6 +199,57 @@ function useHeroHeadlineLoop(frameCount, intervalMs = 4200) {
   }, [frameCount, intervalMs]);
 
   return frames;
+}
+
+// Cursor-driven parallax for the desktop hero — a "game menu" style depth
+// cue: the background photo drifts opposite the cursor a little more than
+// the foreground UI does, so the scene reads as layered rather than flat.
+// Desktop-only by construction, not by a width check here: it only ever
+// writes the --px/--py custom properties, and only the min-width:861px
+// rules in styles.landing.css read them — on mobile the listener is inert
+// because nothing there consumes those variables.
+// Drives the effect via a direct style write (not React state) so it can
+// run every animation frame without forcing a re-render.
+function useHeroParallax(heroRef) {
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let frame = null;
+    let targetX = 0;
+    let targetY = 0;
+
+    const apply = () => {
+      frame = null;
+      el.style.setProperty('--px', targetX.toFixed(4));
+      el.style.setProperty('--py', targetY.toFixed(4));
+    };
+    const schedule = () => {
+      if (frame === null) frame = window.requestAnimationFrame(apply);
+    };
+    // normalized -1..1 from the hero's own center (not the viewport's), so
+    // the effect stays centered even though the hero isn't full-viewport
+    const onPointerMove = (e) => {
+      const rect = el.getBoundingClientRect();
+      targetX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      targetY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      schedule();
+    };
+    const onPointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      schedule();
+    };
+
+    el.addEventListener('pointermove', onPointerMove);
+    el.addEventListener('pointerleave', onPointerLeave);
+    return () => {
+      el.removeEventListener('pointermove', onPointerMove);
+      el.removeEventListener('pointerleave', onPointerLeave);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [heroRef]);
 }
 
 // Reveals children with a fade/rise the first time they scroll into view.
@@ -207,9 +384,11 @@ function MapPreview() {
 
 export default function Landing() {
   const rootRef = useRef(null);
+  const heroRef = useRef(null);
   const navigate = useNavigate();
   const { savedRoutes, loadRoute } = useRoute();
   useScrollReveal(rootRef);
+  useHeroParallax(heroRef);
   const { active: activeHeadline, before: beforeHeadline } = useHeroHeadlineLoop(HERO_HEADLINES.length);
 
   useEffect(() => {
@@ -246,17 +425,34 @@ export default function Landing() {
   return (
     <div className="landing" ref={rootRef}>
       {/* ---------- 01 — hero: split editorial composition ---------- */}
-      <section className="hero">
+      <section className="hero" ref={heroRef}>
+        {/* desktop-only parallax layer — see useHeroParallax + the
+            min-width:861px block in styles.landing.css. Hidden by default,
+            so this is a no-op on mobile. */}
+        <div className="hero-bg-layer" aria-hidden="true"></div>
+        {/* the foreground streetlight from the same illustration, isolated
+            as its own layer so it can pop up on hover independently of the
+            backdrop — see the min-width:861px block in styles.landing.css.
+            .hero-streetlight-hit is the actual hover target: a plain
+            invisible region roughly over the pole/lanterns, so hovering
+            elsewhere in the hero doesn't trigger it. No click handler on
+            purpose — this is a hover affordance only, not a feature yet. */}
+        <div className="hero-streetlight" aria-hidden="true">
+          <div className="hero-streetlight-hit"></div>
+        </div>
         <div className="hero-topbar">
           <span className="hero-brand">PUJO YATRA</span>
-          <nav className="hero-nav" aria-label="Primary">
-            <Link to="/explore" className="hero-nav-btn">
-              Map
-            </Link>
-            <Link to="/route" className="hero-nav-btn">
-              Routes
-            </Link>
-          </nav>
+          <div className="hero-topbar-actions">
+            <nav className="hero-nav" aria-label="Primary">
+              <Link to="/explore" className="hero-nav-btn">
+                Map
+              </Link>
+              <Link to="/route" className="hero-nav-btn">
+                Routes
+              </Link>
+            </nav>
+            <HeroClock />
+          </div>
         </div>
 
         <HeroVisual />
