@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PANDALS } from '../lib/pandals.js';
 
 // A route stop is one of:
@@ -69,7 +69,29 @@ export function RouteProvider({ children }) {
   // forking a new one, and lets the UI show what's currently loaded.
   const [activeRouteId, setActiveRouteId] = useState(null);
 
+  // Guards against echoing the just-loaded value straight back to storage on
+  // mount. A useEffect fires right after the first render regardless of
+  // whether its dependency actually changed — so without this guard, a
+  // transient read failure (corrupt JSON, a quota error, storage briefly
+  // locked) that made loadStoredStops()/loadSavedRoutes() fall back to []
+  // would get permanently and silently written over the real data, before
+  // there's ever a chance to notice or recover it. Only persist once a real,
+  // subsequent state change has happened.
+  //
+  // This compares against the pristine value captured at construction time
+  // rather than using a "have I run yet" flag — a flag would get flipped by
+  // the *first* of the two mount-time invocations StrictMode deliberately
+  // makes in development (to catch exactly this class of "assumes it only
+  // runs once" effect bug), leaving the guard defeated on the second one.
+  // Comparing by reference instead survives any number of invocations, since
+  // every real mutator in this file (add/remove/reorder/save/etc.) always
+  // returns a new array — it never mutates `stops`/`savedRoutes` in place —
+  // so reference equality reliably means "still the untouched initial load."
+  const initialStopsRef = useRef(stops);
+  const initialSavedRoutesRef = useRef(savedRoutes);
+
   useEffect(() => {
+    if (stops === initialStopsRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stops));
     } catch {
@@ -78,6 +100,7 @@ export function RouteProvider({ children }) {
   }, [stops]);
 
   useEffect(() => {
+    if (savedRoutes === initialSavedRoutesRef.current) return;
     try {
       localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(savedRoutes));
     } catch {
