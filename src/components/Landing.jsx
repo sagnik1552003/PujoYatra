@@ -337,6 +337,27 @@ export default function Landing() {
             <a href="/pandal/" className="hero-nav-btn">
               Guides
             </a>
+            {/* External, unrelated site (a fan-made Pujo playlist hub) — not
+                part of this app, so it gets its own icon-only affordance
+                rather than pretending to be another in-app section like the
+                three links above. rel="noopener noreferrer" since it opens
+                in a new tab via target="_blank". The tooltip is a real,
+                always-in-the-DOM element (not title=, which is slow to
+                appear and unstyleable) shown on hover/focus. */}
+            <a
+              href="https://devipaksha.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-nav-btn hero-nav-icon-btn"
+              aria-label="Devipaksha — Pujo playlists (opens in a new tab)"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                <path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9Z" />
+              </svg>
+              <span className="hero-nav-tooltip" role="tooltip">
+                Set the mood — Pujo playlists on Devipaksha
+              </span>
+            </a>
           </nav>
         </div>
 
