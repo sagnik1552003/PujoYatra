@@ -56,10 +56,8 @@ const PANDAL_DIR = path.join(PUBLIC_DIR, 'pandal');
 
 const SITE_URL = 'https://pujoyatra.com';
 const SITE_NAME = 'Pujo Yatra';
-// TODO: fill in your real AdSense publisher ID once approved (format
-// ca-pub-XXXXXXXXXXXXXXXX) and uncomment the loader script in pageShell().
-// Do NOT deploy a placeholder ads.txt file — that can break verification.
-const ADSENSE_CLIENT_ID = null;
+// AdSense publisher ID — must match public/ads.txt and the loader in index.html.
+const ADSENSE_CLIENT_ID = 'ca-pub-5982769608269455';
 
 // ---------------------------------------------------------------------------
 // Slugging — matches the style of scripts/buildCuratedRoutes.mjs (plain,
