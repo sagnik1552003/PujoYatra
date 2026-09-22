@@ -135,6 +135,11 @@ export default function RoutePlanner() {
   const [theme, setTheme] = useState(getInitialTheme);
   const [sheetOpen, setSheetOpen] = useState(() => !isMobileViewport());
   const [mapReady, setMapReady] = useState(false);
+  // Toggles the always-on "browse & click to add" pandal layer (built once
+  // in buildPandalMarkers, index-aligned in pandalMarkersRef) separately from
+  // the numbered route-stop pins renderRoute() draws — those never go away,
+  // this just declutters the other 460-odd markers once a route is underway.
+  const [showAllPandals, setShowAllPandals] = useState(true);
 
   const [addStopQuery, setAddStopQuery] = useState('');
   const [placementMode, setPlacementMode] = useState('idle'); // idle | custom
@@ -447,6 +452,17 @@ export default function RoutePlanner() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stops, mapReady]);
+
+  // ---------- "show all pandals" toggle: hide/show the browse-and-add layer ----------
+  // A pin already in the route stays hidden either way (the
+  // .route-page-pandal.in-route{display:none} rule), since the numbered
+  // route pin covers that spot instead — this only affects the rest.
+  useEffect(() => {
+    pandalMarkersRef.current.forEach((marker) => {
+      if (!marker) return;
+      marker.getElement().classList.toggle('hidden', !showAllPandals);
+    });
+  }, [showAllPandals, mapReady]);
 
   // ---------- rebuild numbered route pins + the connecting line whenever stops change ----------
   const resolvedStops = useMemo(() => stops.map((s) => ({ stop: s, loc: resolveStop(s) })).filter((r) => r.loc), [stops]);
@@ -964,6 +980,19 @@ export default function RoutePlanner() {
           {viaStations && stationList && stationList.length === 0 && (
             <p className="route-save-hint">No metro/station data available right now.</p>
           )}
+
+          <div
+            className="toggle-row route-location-toggle"
+            role="switch"
+            aria-checked={showAllPandals}
+            aria-label="Show all pandals on the map, not just your route stops"
+            tabIndex={0}
+            onClick={() => setShowAllPandals((v) => !v)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setShowAllPandals((v) => !v))}
+          >
+            <span>{showAllPandals ? 'Showing all pandals' : 'Showing route stops only'}</span>
+            <div className={`switch${showAllPandals ? ' on' : ''}`} aria-hidden="true"></div>
+          </div>
 
           {routeResult.status !== 'idle' && (
             <p className={`route-info route-info-${routeResult.status === 'loading' ? 'loading' : routeResult.source}`}>
