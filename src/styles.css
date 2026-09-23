@@ -913,6 +913,13 @@ select option{
   transition:background var(--dur-fast) var(--ease-out);
 }
 .pp-gmaps:hover{background:color-mix(in srgb, var(--transit) 12%, transparent);}
+.pp-guide{
+  display:block; margin-top:6px; text-align:center;
+  font-size:11px; color:var(--gold-ink); text-decoration:none;
+  padding:6px 10px; border:1px solid var(--gold); border-radius:var(--r-sm);
+  transition:background var(--dur-fast) var(--ease-out);
+}
+.pp-guide:hover{background:var(--gold-soft);}
 .pp-in-route{
   display:flex; align-items:center; justify-content:center; gap:5px;
   font-size:11.5px; color:var(--gold-ink); font-family:'JetBrains Mono',monospace;

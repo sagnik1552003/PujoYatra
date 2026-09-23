@@ -6,6 +6,7 @@ import { PANDALS } from '../lib/pandals.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { queryOverpass } from '../lib/overpass.js';
 import { buildGoogleMapsUrl } from '../lib/googleMaps.js';
+import { pandalGuidePath } from '../lib/pandalGuide.js';
 import { useRoute } from '../context/RouteContext.jsx';
 
 // Bounding box of the pandal dataset, excluding the one far-flung outlier
@@ -22,7 +23,7 @@ function computeBBox(pandals) {
   };
 }
 
-function popupHtml(p, inRoute) {
+function popupHtml(p, inRoute, pandalIndex) {
   let badges = '';
   if (p.m) badges += `<span class="badge marquee">Marquee</span>`;
   if (p.b) badges += `<span class="badge bonedi">Bonedi</span>`;
@@ -32,11 +33,13 @@ function popupHtml(p, inRoute) {
     ? `<span class="pp-in-route">✓ In your route</span>`
     : `<button type="button" class="pp-add-route">+ Add to Route</button>`;
   const gmapsUrl = buildGoogleMapsUrl([{ lat: p.lat, lng: p.lng }]);
+  const guidePath = pandalGuidePath(pandalIndex);
   return `<div class="pp-name">${p.n}</div>
           <div class="pp-addr">${p.a}</div>
           <div class="pp-badges">${badges}</div>
           <div class="pp-actions">
             ${routeAction}
+            ${guidePath ? `<a class="pp-guide" href="${guidePath}">Open guide</a>` : ''}
             <a class="pp-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">View in Google Maps ↗</a>
           </div>`;
 }
@@ -369,7 +372,7 @@ export default function PujoMap() {
           offset: 16,
           maxWidth: window.innerWidth < 480 ? '78vw' : '240px',
           closeButton: !supportsHoverRef.current,
-        }).setHTML(popupHtml(p, lastInRoute));
+        }).setHTML(popupHtml(p, lastInRoute, idx));
 
         const wireAddButton = () => {
           const btn = popup.getElement()?.querySelector('.pp-add-route');
@@ -377,7 +380,7 @@ export default function PujoMap() {
             btn.onclick = () => {
               addPandalStop(idx);
               lastInRoute = true;
-              popup.setHTML(popupHtml(p, true));
+              popup.setHTML(popupHtml(p, true, idx));
               wireAddButton(); // content just got swapped — re-attach isn't
               // needed once "in route" (no button left), but keeps this
               // correct if that ever changes.
@@ -407,7 +410,7 @@ export default function PujoMap() {
           const now = isInRoute();
           if (now !== lastInRoute) {
             lastInRoute = now;
-            popup.setHTML(popupHtml(p, now));
+            popup.setHTML(popupHtml(p, now, idx));
           }
           wireAddButton();
           if (supportsHoverRef.current && !popupHoverWired) {

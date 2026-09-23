@@ -9,6 +9,7 @@ import { fetchStations, insertNearbyStations } from '../lib/stations.js';
 import { buildShareUrl, decodeShareStops } from '../lib/shareRoute.js';
 import { geocodeAddress } from '../lib/geocode.js';
 import { buildGoogleMapsUrl } from '../lib/googleMaps.js';
+import { pandalGuidePath } from '../lib/pandalGuide.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
 
 const ROUTE_SRC = 'route-line-src';
@@ -52,12 +53,14 @@ function routeStopPopupHtml(stop, loc) {
     }
   }
   const gmapsUrl = buildGoogleMapsUrl([{ lat: loc.lat, lng: loc.lng }]);
+  const guidePath = isCustom ? null : pandalGuidePath(stop.pandalIndex);
   return `<div class="pp-name">${escapeHtml(loc.name)}</div>
           <div class="pp-addr">${escapeHtml(addr)}</div>
           ${badges ? `<div class="pp-badges">${badges}</div>` : ''}
           <div class="pp-actions">
             ${isCustom ? '<button type="button" class="pp-edit-route">Edit stop</button>' : ''}
             <button type="button" class="pp-remove-route">✕ Remove from route</button>
+            ${guidePath ? `<a class="pp-guide" href="${guidePath}">Open guide</a>` : ''}
             <a class="pp-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">View in Google Maps ↗</a>
           </div>`;
 }
@@ -383,21 +386,43 @@ export default function RoutePlanner() {
       if (p.b) el.classList.add('bonedi');
       el.innerHTML = '<div class="pin-body"><span class="pin-photo"></span></div>';
 
+      const guidePath = pandalGuidePath(idx);
       const popup = new maplibregl.Popup({ offset: 14, maxWidth: '220px', closeButton: false }).setHTML(
-        `<div class="pp-name" style="font-size:14px;">${p.n}</div><div class="pp-addr">${p.a}</div>`
+        `<div class="pp-name" style="font-size:14px;">${p.n}</div>
+         <div class="pp-addr">${p.a}</div>
+         ${guidePath ? `<div class="pp-actions"><a class="pp-guide" href="${guidePath}">Open guide</a></div>` : ''}`
       );
 
       const marker = new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
 
+      // The popup now holds a real link (the guide CTA above), so the mouse
+      // has to travel from the marker into the popup to click it — a bare
+      // mouseleave-closes-immediately would close the popup mid-journey,
+      // before the click ever lands (see CLAUDE.md's MapLibre gotcha #4).
+      // Same 350ms grace-period + cancel-on-popup-hover pattern PujoMap.jsx
+      // already uses for its own popup, wired exactly once per popup.
       let hoverTimer;
+      let closeTimer;
+      let popupHoverWired = false;
+      const scheduleClose = () => {
+        clearTimeout(hoverTimer);
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => popup.remove(), 350);
+      };
+      popup.on('open', () => {
+        if (popupHoverWired) return;
+        popupHoverWired = true;
+        const popupEl = popup.getElement();
+        if (popupEl) popupEl.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+        if (popupEl) popupEl.addEventListener('mouseleave', scheduleClose);
+      });
+
       el.addEventListener('mouseenter', () => {
         clearTimeout(hoverTimer);
+        clearTimeout(closeTimer);
         hoverTimer = setTimeout(() => popup.setLngLat([p.lng, p.lat]).addTo(map), 90);
       });
-      el.addEventListener('mouseleave', () => {
-        clearTimeout(hoverTimer);
-        popup.remove();
-      });
+      el.addEventListener('mouseleave', scheduleClose);
       el.addEventListener('click', () => {
         const already = stopsRef.current.some((s) => s.type === 'pandal' && s.pandalIndex === idx);
         if (already) {
