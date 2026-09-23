@@ -172,10 +172,17 @@ body.landing-scroll #root {
   overflow: hidden;
   background: var(--land-night-2);
 }
+/* Day and night images share this one rule — identical position/sizing, so
+   the crossfade never shifts anything, just blends opacity. Both are always
+   mounted (see HeroVisual in Landing.jsx); .is-active is the only thing
+   that differs between them at any moment. */
 .hero-visual-img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; display: block;
+  opacity: 0;
+  transition: opacity 1800ms var(--ease-in-out);
 }
+.hero-visual-img.is-active { opacity: 1; }
 .hero-visual-placeholder {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
@@ -196,6 +203,31 @@ body.landing-scroll #root {
 }
 .hero-visual-placeholder-note code {
   font-family: var(--land-font-mono); color: var(--gold-soft, var(--gold));
+}
+
+/* ---------- hero clock: Kolkata time, top-left of the hero image ----------
+   Plain text straight on the photo — no chip/background, no text-shadow.
+   Mono family for both lines, echoing .hero-copy/.hero-brand elsewhere in
+   the hero. */
+.hero-clock {
+  position: absolute; top: clamp(10px, 2vw, 18px); left: clamp(12px, 2vw, 20px);
+  z-index: 2;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.hero-clock-time {
+  font-family: var(--land-font-mono); font-size: clamp(16px, 2vw, 20px); font-weight: 500;
+  letter-spacing: 0.02em; line-height: 1.1; color: #97341f;
+  font-variant-numeric: tabular-nums; /* digits don't jitter in width minute to minute */
+  transition: color 1800ms var(--ease-in-out); /* matches the hero image's own crossfade duration */
+}
+.hero-clock-caption {
+  font-family: var(--land-font-mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #97341f;
+  transition: color 1800ms var(--ease-in-out);
+}
+.hero-clock.is-night .hero-clock-time,
+.hero-clock.is-night .hero-clock-caption {
+  color: #f9c057;
 }
 
 /* ---------- right column ---------- */
@@ -538,4 +570,6 @@ body.landing-scroll #root {
 @media (prefers-reduced-motion: reduce) {
   .reveal { transition-duration: 1ms !important; }
   .hero-nav-tooltip { transition-duration: 1ms !important; }
+  .hero-visual-img { transition-duration: 1ms !important; }
+  .hero-clock-time, .hero-clock-caption { transition-duration: 1ms !important; }
 }

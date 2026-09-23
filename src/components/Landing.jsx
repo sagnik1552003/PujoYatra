@@ -6,6 +6,8 @@ import { PANDALS } from '../lib/pandals.js';
 import { CURATED_ROUTES } from '../data/curatedRoutes.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getPujaCountdown } from '../lib/pujaDates.js';
+import { getKolkataParts, formatKolkataTime } from '../lib/kolkataClock.js';
+import { isDaytime, msUntilNextBoundary } from '../lib/heroTimeOfDay.js';
 import { encodeShareStops } from '../lib/shareRoute.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
 import '../styles.landing.css';
@@ -63,6 +65,9 @@ const GUIDE_TEASERS = [
 ];
 
 const HERO_IMAGE_SRC = '/images/pujo-hero.jpg';
+// Same scene, painted for night — see heroTimeOfDay.js for the local-time
+// day/night split that picks between the two.
+const HERO_IMAGE_NIGHT_SRC = '/images/pujo-hero-night.jpg';
 
 // The hero's headline loops through these continuously (see
 // useHeroHeadlineLoop below) — real product messaging, not filler, each one
@@ -118,6 +123,84 @@ function useHeroHeadlineLoop(frameCount, intervalMs = 4200) {
   return frames;
 }
 
+// Live Kolkata (IST) clock for the hero — self-corrects to the next real
+// minute boundary each tick (rather than a plain setInterval(60000), which
+// would drift out of sync with the wall clock by however long the first
+// render happened to lag after the minute ticked over) and pauses while the
+// tab is hidden, same discipline as useHeroHeadlineLoop above.
+function useKolkataClock() {
+  const [parts, setParts] = useState(() => getKolkataParts());
+
+  useEffect(() => {
+    let timeoutId = null;
+    const scheduleNextTick = () => {
+      const msIntoMinute = Date.now() % 60000;
+      timeoutId = window.setTimeout(tick, 60000 - msIntoMinute + 50); // +50ms margin past the boundary
+    };
+    const tick = () => {
+      setParts(getKolkataParts());
+      scheduleNextTick();
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+      } else {
+        setParts(getKolkataParts()); // catch up immediately on return
+        scheduleNextTick();
+      }
+    };
+
+    scheduleNextTick();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  return parts;
+}
+
+// Drives the hero illustration's day/night crossfade — schedules exactly
+// one timer for the next real 06:00/18:00 boundary (see
+// heroTimeOfDay.js's msUntilNextBoundary) rather than polling, and pauses
+// while the tab is hidden, same discipline as useKolkataClock above. So a
+// tab left open across the boundary updates the image on its own — no
+// refresh needed — and catches up immediately if the boundary passed while
+// the tab was hidden/backgrounded.
+function useIsDaytime() {
+  const [daytime, setDaytime] = useState(() => isDaytime());
+
+  useEffect(() => {
+    let timeoutId = null;
+    const scheduleNext = () => {
+      timeoutId = window.setTimeout(tick, msUntilNextBoundary() + 250); // margin past the boundary
+    };
+    const tick = () => {
+      setDaytime(isDaytime());
+      scheduleNext();
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+      } else {
+        setDaytime(isDaytime()); // catch up immediately on return
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+        scheduleNext();
+      }
+    };
+
+    scheduleNext();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  return daytime;
+}
+
 // Reveals children with a fade/rise the first time they scroll into view.
 function useScrollReveal(rootRef) {
   useEffect(() => {
@@ -169,33 +252,80 @@ function AccentMotif() {
   );
 }
 
-// Left-panel illustration slot. Points at a real asset path so it's a single
-// clear drop-in target (see CLAUDE.md-style asset conventions elsewhere in
-// this app) — /public/images/pujo-hero.jpg. Until that file exists, this
-// renders an honest placeholder (not fake artwork) so the layout still reads
-// correctly.
+// Top-left overlay on the hero image — just the current time in Kolkata
+// (not the visitor's own timezone; see kolkataClock.js) with a small
+// "Kolkata time" subtext underneath. Plain text over the photo, no chip/
+// background. Recolors at night — same 6am/6pm boundary the hero
+// illustration itself uses (heroTimeOfDay.js), but checked against the
+// Kolkata hour this clock is actually displaying, not the visitor's own
+// local time that drives the image — the two clocks can disagree (a
+// visitor outside India), and the text should always match what it says,
+// not what's outside the visitor's own window.
+function HeroClock() {
+  const { hour, minute } = useKolkataClock();
+  const { digits, period } = formatKolkataTime({ hour, minute });
+  const isoTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  const isNight = hour < 6 || hour >= 18;
+
+  return (
+    <div className={`hero-clock${isNight ? ' is-night' : ''}`}>
+      <time className="hero-clock-time" dateTime={isoTime}>
+        {digits} {period.toLowerCase()}
+      </time>
+      <span className="hero-clock-caption">Kolkata time</span>
+    </div>
+  );
+}
+
+// Left-panel illustration slot. Points at real asset paths so each is a
+// single clear drop-in target (see CLAUDE.md-style asset conventions
+// elsewhere in this app) — /public/images/pujo-hero.jpg (day) and
+// pujo-hero-night.jpg (night, same composition). Both images are always
+// mounted, stacked exactly on top of each other (same .hero-visual-img
+// rule: position:absolute, inset:0, identical object-fit/object-position —
+// nothing about their layout differs from the single image this used to
+// be), and crossfade via opacity/.is-active in styles.landing.css as
+// useIsDaytime() flips. Keeping both in the DOM from the start — rather
+// than swapping `src` on one <img> — is also what makes the *first*
+// crossfade instant instead of triggering a fresh network fetch: the
+// browser has already loaded the inactive one by the time it's needed.
+// If either file is missing, this renders an honest placeholder for that
+// one (not fake artwork) so the layout still reads correctly — same
+// fallback this had for the single image, just aware of which of the two
+// is actually on screen right now.
 function HeroVisual() {
-  const [failed, setFailed] = useState(false);
+  const [dayFailed, setDayFailed] = useState(false);
+  const [nightFailed, setNightFailed] = useState(false);
+  const daytime = useIsDaytime();
+  const showPlaceholder = daytime ? dayFailed : nightFailed;
+
   return (
     <div className="hero-visual">
-      {!failed && (
-        <img
-          className="hero-visual-img"
-          src={HERO_IMAGE_SRC}
-          alt=""
-          onError={() => setFailed(true)}
-        />
-      )}
-      {failed && (
+      <img
+        className={`hero-visual-img${daytime ? ' is-active' : ''}`}
+        src={HERO_IMAGE_SRC}
+        alt=""
+        aria-hidden={!daytime}
+        onError={() => setDayFailed(true)}
+      />
+      <img
+        className={`hero-visual-img${daytime ? '' : ' is-active'}`}
+        src={HERO_IMAGE_NIGHT_SRC}
+        alt=""
+        aria-hidden={daytime}
+        onError={() => setNightFailed(true)}
+      />
+      {showPlaceholder && (
         <div className="hero-visual-placeholder" role="img" aria-label="Hero illustration placeholder">
           <span className="hero-visual-placeholder-mark">প</span>
           <span className="hero-visual-placeholder-note">
             drop illustration at
             <br />
-            <code>public/images/pujo-hero.jpg</code>
+            <code>public/images/{daytime ? 'pujo-hero.jpg' : 'pujo-hero-night.jpg'}</code>
           </span>
         </div>
       )}
+      <HeroClock />
     </div>
   );
 }
