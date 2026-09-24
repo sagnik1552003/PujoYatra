@@ -375,7 +375,7 @@ body.landing-scroll #root {
   letter-spacing: 0.14em; color: var(--vermilion); margin: 0 0 10px;
 }
 .section-head h2 {
-  font-family: 'Ananda Neptouch 2', 'Tiro Bangla', serif; font-weight: 400;
+  font-family: 'Rozha One', 'Tiro Bangla', serif; font-weight: 400;
   font-size: clamp(24px, 3.6vw, 36px); margin: 0 0 12px; color: var(--ink);
 }
 .section-copy { font-size: 14.5px; line-height: 1.65; color: var(--ink-dim); margin: 0; }

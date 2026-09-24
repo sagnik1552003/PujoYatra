@@ -1,12 +1,12 @@
-/* Ananda Neptouch 2 is a licensed font — drop the file at
-   public/fonts/AnandaNeptouch2.woff2 (or .ttf/.otf, adjusting the format()
-   below) and it's picked up automatically. Until then the title falls back
-   to Tiro Bangla, since the browser silently skips a 404'd @font-face. */
+/* Rozha One — the main display/brand font (the "Pujo Yatra" wordmark in
+   the app header, hero/modal headings, etc.), self-hosted from
+   public/fonts/RozhaOne-Regular.ttf. Falls back to Tiro Bangla if that
+   file is ever missing, since the browser silently skips a 404'd
+   @font-face rather than erroring. (Previously Ananda Neptouch 2 —
+   public/fonts/AnandaNeptouch2.ttf is still there, just unused now.) */
 @font-face{
-  font-family:'Ananda Neptouch 2';
-  src:url('/fonts/AnandaNeptouch2.woff2') format('woff2'),
-      url('/fonts/AnandaNeptouch2.otf') format('opentype'),
-      url('/fonts/AnandaNeptouch2.ttf') format('truetype');
+  font-family:'Rozha One';
+  src:url('/fonts/RozhaOne-Regular.ttf') format('truetype');
   font-display:swap;
 }
 
@@ -257,12 +257,12 @@ header::before{
 .brand-back svg{flex-shrink:0; color:var(--ink-dim); transition:color var(--dur-fast) var(--ease-out);}
 .brand-back:hover svg{color:var(--vermilion);}
 .brand h1{
-  font-family:'Ananda Neptouch 2', 'Tiro Bangla', serif;
+  font-family:'Rozha One', 'Tiro Bangla', serif;
   font-size:clamp(20px,2.2vw,27px); font-weight:400; letter-spacing:-0.01em;
   color:var(--ink); margin:0;
 }
 .brand .bn{
-  font-family:'Ananda Neptouch 2', 'Tiro Bangla', serif;
+  font-family:'Rozha One', 'Tiro Bangla', serif;
   font-size:19px; color:var(--vermilion); font-style:italic;
 }
 .brand .count{
@@ -808,7 +808,7 @@ select option{
 }
 .modal-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:4px;}
 .modal-head h2{
-  font-family:'Ananda Neptouch 2','Tiro Bangla',serif; font-weight:400;
+  font-family:'Rozha One','Tiro Bangla',serif; font-weight:400;
   font-size:19px; color:var(--ink); margin:0;
 }
 .modal-close{
@@ -1025,7 +1025,7 @@ select option{
 }
 .route-back:hover{background:var(--ctrl-hover); color:var(--ink);}
 .route-topbar h1{
-  font-family:'Ananda Neptouch 2','Tiro Bangla',serif; font-weight:400;
+  font-family:'Rozha One','Tiro Bangla',serif; font-weight:400;
   font-size:20px; color:var(--ink); margin:0 auto 0 0;
 }
 .route-body{flex:1; display:flex; overflow:hidden; position:relative;}
@@ -1390,7 +1390,7 @@ select option{
   animation:modal-in var(--dur-base) var(--ease-out) both;
 }
 .route-name-modal .modal-head h2{
-  font-family:'Ananda Neptouch 2','Tiro Bangla',serif; font-weight:400;
+  font-family:'Rozha One','Tiro Bangla',serif; font-weight:400;
   font-size:19px; color:var(--ink); margin:0;
 }
 
