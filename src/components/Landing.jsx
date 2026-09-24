@@ -10,6 +10,7 @@ import { getKolkataParts, formatKolkataTime } from '../lib/kolkataClock.js';
 import { isDaytime, msUntilNextBoundary } from '../lib/heroTimeOfDay.js';
 import { encodeShareStops } from '../lib/shareRoute.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
+import Collaborators from './Collaborators.jsx';
 import '../styles.landing.css';
 
 // A handful of real, recognizable flagship ("marquee") pandals spanning
@@ -488,6 +489,30 @@ export default function Landing() {
                 Set the mood — Pujo playlists on Devipaksha
               </span>
             </a>
+            {/* "Who built this" — same icon-only treatment as the
+                Devipaksha link above (an aside from the four real
+                sections, not another one of them), reusing its exact
+                .hero-nav-btn/.hero-nav-icon-btn/.hero-nav-tooltip chrome
+                rather than inventing new styling. Opens Collaborators'
+                modal instead of navigating anywhere. */}
+            <Collaborators
+              trigger={({ onClick, triggerRef }) => (
+                <button
+                  type="button"
+                  ref={triggerRef}
+                  className="hero-nav-btn hero-nav-icon-btn"
+                  aria-label="Made with love by two people — meet the team behind Pujo Yatra"
+                  onClick={onClick}
+                >
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                    <path d="M12 20.5s-7.5-4.6-10-9.3C.4 8 2 4.7 5.3 4.1c2-.36 3.9.5 5 2.1 1.1-1.6 3-2.46 5-2.1C18.6 4.7 20.2 8 18.5 11.2 16 15.9 8.5 20.5 8.5 20.5Z" />
+                  </svg>
+                  <span className="hero-nav-tooltip" role="tooltip">
+                    Made with ❤️ by two people
+                  </span>
+                </button>
+              )}
+            />
           </nav>
         </div>
 
