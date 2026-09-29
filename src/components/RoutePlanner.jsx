@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { PANDALS } from '../lib/pandals.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getRouteGeometry } from '../lib/routeGeometry.js';
+import { getOptimizedOrder } from '../lib/routeOptimize.js';
 import { fetchStations, insertNearbyStations } from '../lib/stations.js';
 import { buildShareUrl, decodeShareStops } from '../lib/shareRoute.js';
 import { geocodeAddress } from '../lib/geocode.js';
@@ -121,6 +122,7 @@ export default function RoutePlanner() {
     updateCustomStop,
     removeStop,
     reorderStops,
+    reorderAllStops,
     clearRoute,
     savedRoutes,
     activeRouteId,
@@ -173,6 +175,14 @@ export default function RoutePlanner() {
   const [stationList, setStationList] = useState(null); // null = not fetched yet, [] = fetched but empty/unavailable
   const [stationsLoading, setStationsLoading] = useState(false);
   const [routeStations, setRouteStations] = useState([]); // stations actually inserted into the current route
+
+  // ---------- "optimize route" (shortest visiting order via OSRM's Trip
+  // service — see lib/routeOptimize.js) ----------
+  const [optimizePanelOpen, setOptimizePanelOpen] = useState(false);
+  const [optimizeFixStart, setOptimizeFixStart] = useState(false);
+  const [optimizeFixEnd, setOptimizeFixEnd] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
+  const optimizeRequestIdRef = useRef(0); // same race-guard pattern as routeRequestIdRef below
 
   const toastTimerRef = useRef(null);
   const nameInputRef = useRef(null);
@@ -501,6 +511,33 @@ export default function RoutePlanner() {
     const points = [...(startFromLocation && myLocation ? [myLocation] : []), ...resolvedStops.map((r) => r.loc)];
     return buildGoogleMapsUrl(points);
   }, [resolvedStops, startFromLocation, myLocation]);
+
+  // ---------- "optimize route" ----------
+  // Reorders the working stops to the shortest visiting order (optionally
+  // pinning the current first/last stop) and lets it go — everything else
+  // (numbered pins, the drawn route line, distance/duration) already
+  // re-renders on any `stops` change, same as a manual drag-reorder.
+  // Deliberately doesn't touch the "start from my location" origin: that's
+  // a separate, live concept (where the visitor physically is right now),
+  // not a stop to reorder.
+  const handleOptimizeRoute = async () => {
+    if (resolvedStops.length < 3) return;
+    const requestId = ++optimizeRequestIdRef.current;
+    setOptimizing(true);
+    const points = resolvedStops.map((r) => r.loc);
+    const order = await getOptimizedOrder(points, { fixStart: optimizeFixStart, fixEnd: optimizeFixEnd });
+    if (requestId !== optimizeRequestIdRef.current) return; // a newer request superseded this one
+    setOptimizing(false);
+    if (!order) {
+      showToast('Could not optimize the route right now — try again in a moment.');
+      return;
+    }
+    const orderedIds = order.map((i) => resolvedStops[i].stop.id);
+    const unchanged = orderedIds.every((id, i) => id === resolvedStops[i].stop.id);
+    reorderAllStops(orderedIds);
+    showToast(unchanged ? 'This was already the shortest order.' : 'Route optimized to the shortest order.');
+    setOptimizePanelOpen(false);
+  };
 
   async function renderRoute() {
     const map = mapRef.current;
@@ -1086,6 +1123,69 @@ export default function RoutePlanner() {
                   ×
                 </button>
               </div>
+            </div>
+          )}
+
+          {resolvedStops.length > 0 && (
+            <div className="route-optimize">
+              <button
+                type="button"
+                className="route-optimize-btn"
+                onClick={() => setOptimizePanelOpen((v) => !v)}
+                disabled={resolvedStops.length < 3}
+                title={resolvedStops.length < 3 ? 'Add at least 3 stops to optimize the order' : undefined}
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M3 17l5-10 4 7 3-5 6 8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                Optimize route
+              </button>
+
+              {optimizePanelOpen && resolvedStops.length >= 3 && (
+                <div className="route-optimize-panel">
+                  <div
+                    className="toggle-row"
+                    role="switch"
+                    aria-checked={optimizeFixStart}
+                    aria-label={`Keep ${resolvedStops[0].loc.name} as the starting stop`}
+                    tabIndex={0}
+                    onClick={() => setOptimizeFixStart((v) => !v)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOptimizeFixStart((v) => !v))}
+                  >
+                    <span>Fix start: {resolvedStops[0].loc.name}</span>
+                    <div className={`switch${optimizeFixStart ? ' on' : ''}`} aria-hidden="true"></div>
+                  </div>
+                  <div
+                    className="toggle-row"
+                    role="switch"
+                    aria-checked={optimizeFixEnd}
+                    aria-label={`Keep ${resolvedStops[resolvedStops.length - 1].loc.name} as the ending stop`}
+                    tabIndex={0}
+                    onClick={() => setOptimizeFixEnd((v) => !v)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOptimizeFixEnd((v) => !v))}
+                  >
+                    <span>Fix end: {resolvedStops[resolvedStops.length - 1].loc.name}</span>
+                    <div className={`switch${optimizeFixEnd ? ' on' : ''}`} aria-hidden="true"></div>
+                  </div>
+                  <p className="route-save-hint">
+                    {optimizeFixStart && optimizeFixEnd
+                      ? 'Keeps both ends in place, reorders the stops between them.'
+                      : optimizeFixStart
+                      ? 'Keeps the start in place, finds the best order for the rest.'
+                      : optimizeFixEnd
+                      ? 'Keeps the end in place, finds the best order for the rest.'
+                      : 'Finds the shortest order overall — any stop can end up first or last.'}
+                  </p>
+                  <div className="modal-actions">
+                    <button type="button" className="btn-secondary" onClick={() => setOptimizePanelOpen(false)}>
+                      Cancel
+                    </button>
+                    <button type="button" className="btn-primary" onClick={handleOptimizeRoute} disabled={optimizing}>
+                      {optimizing ? 'Optimizing…' : 'Optimize'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

@@ -140,6 +140,24 @@ export function RouteProvider({ children }) {
     });
   };
 
+  // Replaces the working stops with the same stops in a new order — used by
+  // "Optimize route" (RoutePlanner.jsx / lib/routeOptimize.js), which
+  // computes a full visiting-order permutation in one go rather than a
+  // single drag-move. `orderedIds` must be a permutation of the current
+  // stops' ids; anything else (a stop removed while the optimize request
+  // was in flight, a stale id) is rejected and the working stops are left
+  // untouched — fail soft rather than silently dropping or duplicating a
+  // stop. Identity is by id, not index, for the same reason: indices can
+  // shift out from under an in-flight async request, ids can't.
+  const reorderAllStops = (orderedIds) => {
+    setStops((prev) => {
+      if (orderedIds.length !== prev.length) return prev;
+      const byId = new Map(prev.map((s) => [s.id, s]));
+      const next = orderedIds.map((id) => byId.get(id));
+      return next.some((s) => !s) ? prev : next;
+    });
+  };
+
   const clearRoute = () => {
     setStops([]);
     setActiveRouteId(null); // an empty route isn't "that saved route" anymore
@@ -222,6 +240,7 @@ export function RouteProvider({ children }) {
       updateCustomStop,
       removeStop,
       reorderStops,
+      reorderAllStops,
       clearRoute,
       savedRoutes,
       activeRouteId,

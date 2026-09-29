@@ -1178,6 +1178,27 @@ select option{
 .route-share-box-close:hover{background:var(--ctrl-hover); color:var(--ink);}
 .route-share-box-actions button:active{transform:scale(0.96);}
 
+/* ---------- "optimize route" ---------- */
+.route-optimize{padding:0 14px 10px;}
+.route-optimize-btn{
+  width:100%; display:flex; align-items:center; justify-content:center; gap:7px;
+  background:var(--gold-soft); border:1px solid var(--gold); color:var(--gold-ink);
+  padding:9px 12px; border-radius:var(--r-sm); font-size:13px; font-family:'Hind Siliguri',sans-serif;
+  cursor:pointer; transition:background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.route-optimize-btn:hover:not(:disabled){background:color-mix(in srgb, var(--gold-soft) 55%, var(--gold) 30%);}
+.route-optimize-btn:active:not(:disabled){transform:scale(0.97);}
+.route-optimize-btn:disabled{opacity:0.4; cursor:not-allowed;}
+.route-optimize-panel{
+  margin-top:8px; padding:10px 10px 4px;
+  border:1px solid var(--line); border-radius:var(--r-sm);
+  background:var(--glass-light);
+  animation:rise-in var(--dur-base) var(--ease-out) both;
+}
+.route-optimize-panel .toggle-row{padding:6px 2px;}
+.route-optimize-panel .route-save-hint{margin:2px 2px 10px; text-align:left;}
+.route-optimize-panel .modal-actions{margin:0 2px 8px; justify-content:flex-end;}
+
 .route-stop-list{padding:4px 10px; display:flex; flex-direction:column;}
 .route-empty{padding:22px 10px; font-size:12.5px; color:var(--ink-dim); line-height:1.5; text-align:center;}
 .route-stop{
@@ -1547,7 +1568,7 @@ select option{
   select,.maplibregl-popup-content,.scrim,
   .modal-scrim,.suggest-modal,.suggest-banner,.suggest-location,.field input,.field textarea,
   .route-sidebar,.route-banner,.route-popover,.route-sheet-toggle,.route-search-results,
-  .route-name-modal{
+  .route-optimize-panel,.route-name-modal{
     backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
   }
   .stats,.maplibregl-popup-content,.suggest-modal,.suggest-banner,
