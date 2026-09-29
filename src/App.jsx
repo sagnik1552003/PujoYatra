@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
-import Landing from './components/Landing.jsx';
-import PujoMap from './components/PujoMap.jsx';
-import RoutePlanner from './components/RoutePlanner.jsx';
+import Landing from './pages/Landing.jsx';
+import PujoMap from './pages/PujoMap.jsx';
+import RoutePlanner from './pages/RoutePlanner.jsx';
 import { RouteProvider } from './context/RouteContext.jsx';
 import { loadPandals } from './lib/pandals.js';
 import { getInitialTheme } from './lib/theme.js';

@@ -7,101 +7,20 @@ import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { getRouteGeometry } from '../lib/routeGeometry.js';
 import { getOptimizedOrder } from '../lib/routeOptimize.js';
 import { fetchStations, insertNearbyStations } from '../lib/stations.js';
-import { buildShareUrl, decodeShareStops } from '../lib/shareRoute.js';
-import { geocodeAddress } from '../lib/geocode.js';
+import { buildShareUrl } from '../lib/shareRoute.js';
 import { buildGoogleMapsUrl } from '../lib/googleMaps.js';
 import { pandalGuidePath } from '../lib/pandalGuide.js';
+import { isMobileViewport } from '../lib/viewport.js';
+import { ROUTE_SRC, addRouteLineLayer, paintRouteLine, routeStopPopupHtml } from '../lib/routeMapHelpers.js';
 import { useRoute, resolveStop } from '../context/RouteContext.jsx';
-
-const ROUTE_SRC = 'route-line-src';
-const ROUTE_CASING = 'route-line-casing';
-const ROUTE_LAYER = 'route-line-layer';
-
-function isMobileViewport() {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
-}
-
-// Custom stops carry a visitor-typed name/note straight into a
-// Popup#setHTML() call below — unlike everything else that goes through
-// innerHTML on this page (pandal names, station names), that text isn't
-// from our own trusted dataset, so it has to be escaped before it can be
-// treated as markup.
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-// Popup content for a numbered route pin — same visual language as the
-// pandal popup on the main map (pp-name/pp-addr/pp-badges/pp-actions), so
-// clicking a stop already on the route feels like the same "learn more
-// about this pandal" moment, not a different UI. Pandal stops show the
-// full dataset record (address + marquee/bonedi/area badges); custom stops
-// show the note the visitor entered, plus an Edit action the plain popup
-// on the main map doesn't need.
-function routeStopPopupHtml(stop, loc) {
-  const isCustom = stop.type === 'custom';
-  let addr = '';
-  let badges = '';
-  if (isCustom) {
-    addr = stop.note || 'Custom stop';
-  } else {
-    const p = PANDALS[stop.pandalIndex];
-    if (p) {
-      addr = p.a;
-      if (p.m) badges += `<span class="badge marquee">Marquee</span>`;
-      if (p.b) badges += `<span class="badge bonedi">Bonedi</span>`;
-      if (!p.m && !p.b) badges += `<span class="badge">Sarbojanin</span>`;
-      badges += `<span class="badge">${escapeHtml(p.ar)}</span>`;
-    }
-  }
-  const gmapsUrl = buildGoogleMapsUrl([{ lat: loc.lat, lng: loc.lng }]);
-  const guidePath = isCustom ? null : pandalGuidePath(stop.pandalIndex);
-  return `<div class="pp-name">${escapeHtml(loc.name)}</div>
-          <div class="pp-addr">${escapeHtml(addr)}</div>
-          ${badges ? `<div class="pp-badges">${badges}</div>` : ''}
-          <div class="pp-actions">
-            ${isCustom ? '<button type="button" class="pp-edit-route">Edit stop</button>' : ''}
-            <button type="button" class="pp-remove-route">✕ Remove from route</button>
-            ${guidePath ? `<a class="pp-guide" href="${guidePath}">Open guide</a>` : ''}
-            <a class="pp-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">View in Google Maps ↗</a>
-          </div>`;
-}
-
-// Two layers: a soft dark casing (only visible for a real routed path — it's
-// what makes the gold line read as "highlighted" rather than just colored),
-// and the line itself. Both start in the plain "straight line" look;
-// renderRoute() switches them to the highlighted style once OSRM actually
-// returns a road route, and back if it ever falls back.
-function addRouteLineLayer(map) {
-  map.addSource(ROUTE_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  map.addLayer({
-    id: ROUTE_CASING,
-    type: 'line',
-    source: ROUTE_SRC,
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#1c1712', 'line-width': 8, 'line-opacity': 0 },
-  });
-  map.addLayer({
-    id: ROUTE_LAYER,
-    type: 'line',
-    source: ROUTE_SRC,
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: {
-      'line-color': '#1c1712',
-      'line-width': 3,
-      'line-dasharray': [0.01, 1.6], // a fine dotted line — reads as "as the crow flies", not a real road route
-    },
-  });
-}
-
-// Applies the "this is a real, highlighted shortest path" look once OSRM
-// actually returns one, or reverts to the plain dotted placeholder look
-// when we only have a straight-line fallback.
-function paintRouteLine(map, isReal) {
-  map.setPaintProperty(ROUTE_CASING, 'line-opacity', isReal ? 0.22 : 0);
-  map.setPaintProperty(ROUTE_LAYER, 'line-color', isReal ? '#e2a121' : '#1c1712');
-  map.setPaintProperty(ROUTE_LAYER, 'line-width', isReal ? 5 : 3);
-  map.setPaintProperty(ROUTE_LAYER, 'line-dasharray', isReal ? undefined : [0.01, 1.6]);
-}
+import { useMyLocation } from '../hooks/useMyLocation.js';
+import { useSharedRouteLink } from '../hooks/useSharedRouteLink.js';
+import { RouteStopList } from '../components/route/RouteStopList.jsx';
+import { RouteAddStop } from '../components/route/RouteAddStop.jsx';
+import { RouteOptimizePanel } from '../components/route/RouteOptimizePanel.jsx';
+import { SaveRouteModal } from '../components/route/SaveRouteModal.jsx';
+import { SavedRoutesList } from '../components/route/SavedRoutesList.jsx';
+import { CustomStopPopover } from '../components/route/CustomStopPopover.jsx';
 
 export default function RoutePlanner() {
   const mapContainerRef = useRef(null);
@@ -110,7 +29,6 @@ export default function RoutePlanner() {
   const routeMarkersRef = useRef([]);
   const placementMarkerRef = useRef(null);
   const moveHandlerRef = useRef(null);
-  const myLocationMarkerRef = useRef(null);
   const stationMarkersRef = useRef([]);
   const routeRequestIdRef = useRef(0);
 
@@ -146,27 +64,19 @@ export default function RoutePlanner() {
   // this just declutters the other 460-odd markers once a route is underway.
   const [showAllPandals, setShowAllPandals] = useState(true);
 
-  const [addStopQuery, setAddStopQuery] = useState('');
   const [placementMode, setPlacementMode] = useState('idle'); // idle | custom
   const [popover, setPopover] = useState(null); // { screen:{x,y}, lat, lng, editId, name, note }
 
-  // ---------- custom stop by address, an alternative to clicking the map ----------
-  const [addressQuery, setAddressQuery] = useState('');
-  const [addressResults, setAddressResults] = useState(null); // null = no search run yet; [] = ran, no matches
-  const [addressSearching, setAddressSearching] = useState(false);
-  const [dragIndex, setDragIndex] = useState(null);
   const [toast, setToast] = useState('');
-  const [saveModal, setSaveModal] = useState(null); // { name } while open, else null
 
-  // ---------- share-route link ----------
-  const [pendingShare, setPendingShare] = useState(null); // decoded stops[] from a ?share= link, awaiting confirmation
-  const [shareUrl, setShareUrl] = useState(null); // non-null while the "here's your link" box is open
-  const [shareCopied, setShareCopied] = useState(false);
+  // ---------- "start from my current location" — see hooks/useMyLocation.js ----------
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(''), 2600);
+  };
+  const myLoc = useMyLocation(mapRef, showToast);
 
-  // ---------- "start from my current location" ----------
-  const [startFromLocation, setStartFromLocation] = useState(false);
-  const [myLocation, setMyLocation] = useState(null); // { lat, lng } once granted
-  const [locating, setLocating] = useState(false);
   // { status: 'idle' | 'loading' | 'ok', distanceMeters, durationSeconds, source }
   const [routeResult, setRouteResult] = useState({ status: 'idle' });
 
@@ -177,16 +87,14 @@ export default function RoutePlanner() {
   const [routeStations, setRouteStations] = useState([]); // stations actually inserted into the current route
 
   // ---------- "optimize route" (shortest visiting order via OSRM's Trip
-  // service — see lib/routeOptimize.js) ----------
-  const [optimizePanelOpen, setOptimizePanelOpen] = useState(false);
-  const [optimizeFixStart, setOptimizeFixStart] = useState(false);
-  const [optimizeFixEnd, setOptimizeFixEnd] = useState(false);
+  // service — see lib/routeOptimize.js). Panel UI/fix-start/fix-end state
+  // lives in components/route/RouteOptimizePanel.jsx now; `optimizing` stays
+  // here since handleOptimizeRoute needs it and triggers the map re-render. ----------
   const [optimizing, setOptimizing] = useState(false);
   const optimizeRequestIdRef = useRef(0); // same race-guard pattern as routeRequestIdRef below
 
   const toastTimerRef = useRef(null);
   const nameInputRef = useRef(null);
-  const saveNameInputRef = useRef(null);
 
   // buildPandalMarkers() below wires its click handler exactly once, at map
   // load — closing over whatever `stops` looked like at that instant. Reading
@@ -197,40 +105,13 @@ export default function RoutePlanner() {
     stopsRef.current = stops;
   }, [stops]);
 
-  const showToast = (msg) => {
-    setToast(msg);
-    clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(''), 2600);
-  };
-
-  const clearShareParam = () =>
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete('share');
-        return next;
-      },
-      { replace: true }
-    );
-
-  // ---------- opening a shared-route link ----------
-  // Keyed on the `share` value itself (a string, stable across re-renders
-  // that don't change it) rather than `[]` — a HashRouter navigation to a
-  // new ?share= link changes only the URL fragment, which doesn't remount
-  // this component, so a mount-only effect would miss a link opened while
-  // the planner is already sitting on screen. clearShareParam() strips the
-  // param as soon as it's handled, so this never re-fires for the same
-  // link twice. If the workspace is already empty there's nothing to lose,
-  // so it loads straight in; otherwise it asks first — same "never
-  // silently clobber the working route" rule the rest of this file follows
-  // for load/fork/save.
+  // ---------- opening a shared-route link — see hooks/useSharedRouteLink.js ----------
   // A share link opened as the very first thing on a fresh page load runs
-  // this effect before the map-init effect further down has even created
-  // `mapRef.current` (React fires effects in declaration order, and that
-  // one is declared later in this file) — so fitBounds/flyTo has nothing to
-  // act on yet. Queues the fit instead of dropping it; the mapReady effect
-  // right below applies it as soon as the map actually exists and has
-  // finished loading.
+  // before the map-init effect further down has even created `mapRef.current`
+  // (React fires effects in declaration order, and that one is declared
+  // later in this file) — so fitBounds/flyTo has nothing to act on yet.
+  // Queues the fit instead of dropping it; the mapReady effect right below
+  // applies it as soon as the map actually exists and has finished loading.
   const pendingFitRef = useRef(null);
   const flyToFitLocsWhenReady = (locs) => {
     const map = mapRef.current;
@@ -252,36 +133,11 @@ export default function RoutePlanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady]);
 
-  const shareParam = searchParams.get('share');
-  useEffect(() => {
-    if (!shareParam) return;
-    const decoded = decodeShareStops(shareParam);
-    if (!decoded) {
-      clearShareParam(); // malformed/tampered link — nothing to import, nothing to ask about
-      return;
-    }
-    if (stopsRef.current.length === 0) {
-      importStops(decoded);
-      flyToFitLocsWhenReady(decoded.map((s) => resolveStop(s)).filter(Boolean));
-      clearShareParam();
-    } else {
-      setPendingShare(decoded);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shareParam]);
-
-  const handleAcceptSharedRoute = () => {
-    if (pendingShare) {
-      importStops(pendingShare);
-      flyToFitLocsWhenReady(pendingShare.map((s) => resolveStop(s)).filter(Boolean));
-    }
-    setPendingShare(null);
-    clearShareParam();
-  };
-  const handleDismissSharedRoute = () => {
-    setPendingShare(null);
-    clearShareParam();
-  };
+  const { pendingShare, handleAcceptSharedRoute, handleDismissSharedRoute } = useSharedRouteLink({
+    stopsRef,
+    importStops,
+    flyToFitLocsWhenReady,
+  });
 
   // ---------- arriving from a pandal blog page's "Plan a walking route" ----------
   // scripts/buildPandalPages.mjs's generated pages link here as
@@ -315,6 +171,8 @@ export default function RoutePlanner() {
   }, [addPandalParam]);
 
   // ---------- sharing the current route ----------
+  const [shareUrl, setShareUrl] = useState(null); // non-null while the "here's your link" box is open
+  const [shareCopied, setShareCopied] = useState(false);
   const handleShareClick = async () => {
     const url = buildShareUrl(stops);
     if (!url) return;
@@ -508,9 +366,9 @@ export default function RoutePlanner() {
   // onto Google's own routing.
   const googleMapsUrl = useMemo(() => {
     if (resolvedStops.length === 0) return null;
-    const points = [...(startFromLocation && myLocation ? [myLocation] : []), ...resolvedStops.map((r) => r.loc)];
+    const points = [...(myLoc.startFromLocation && myLoc.myLocation ? [myLoc.myLocation] : []), ...resolvedStops.map((r) => r.loc)];
     return buildGoogleMapsUrl(points);
-  }, [resolvedStops, startFromLocation, myLocation]);
+  }, [resolvedStops, myLoc.startFromLocation, myLoc.myLocation]);
 
   // ---------- "optimize route" ----------
   // Reorders the working stops to the shortest visiting order (optionally
@@ -519,24 +377,25 @@ export default function RoutePlanner() {
   // re-renders on any `stops` change, same as a manual drag-reorder.
   // Deliberately doesn't touch the "start from my location" origin: that's
   // a separate, live concept (where the visitor physically is right now),
-  // not a stop to reorder.
-  const handleOptimizeRoute = async () => {
-    if (resolvedStops.length < 3) return;
+  // not a stop to reorder. Returns true/false so RouteOptimizePanel knows
+  // whether to close itself (see that component's own comment).
+  const handleOptimizeRoute = async (fixStart, fixEnd) => {
+    if (resolvedStops.length < 3) return false;
     const requestId = ++optimizeRequestIdRef.current;
     setOptimizing(true);
     const points = resolvedStops.map((r) => r.loc);
-    const order = await getOptimizedOrder(points, { fixStart: optimizeFixStart, fixEnd: optimizeFixEnd });
-    if (requestId !== optimizeRequestIdRef.current) return; // a newer request superseded this one
+    const order = await getOptimizedOrder(points, { fixStart, fixEnd });
+    if (requestId !== optimizeRequestIdRef.current) return false; // a newer request superseded this one
     setOptimizing(false);
     if (!order) {
       showToast('Could not optimize the route right now — try again in a moment.');
-      return;
+      return false;
     }
     const orderedIds = order.map((i) => resolvedStops[i].stop.id);
     const unchanged = orderedIds.every((id, i) => id === resolvedStops[i].stop.id);
     reorderAllStops(orderedIds);
     showToast(unchanged ? 'This was already the shortest order.' : 'Route optimized to the shortest order.');
-    setOptimizePanelOpen(false);
+    return true;
   };
 
   async function renderRoute() {
@@ -590,7 +449,7 @@ export default function RoutePlanner() {
     const src = map.getSource(ROUTE_SRC);
     if (!src) return;
 
-    let points = [...(startFromLocation && myLocation ? [myLocation] : []), ...resolvedStops.map((r) => r.loc)];
+    let points = [...(myLoc.startFromLocation && myLoc.myLocation ? [myLoc.myLocation] : []), ...resolvedStops.map((r) => r.loc)];
 
     if (points.length < 2) {
       src.setData({ type: 'FeatureCollection', features: [] });
@@ -648,7 +507,7 @@ export default function RoutePlanner() {
     }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedStops, mapReady, startFromLocation, myLocation, viaStations, stationList]);
+  }, [resolvedStops, mapReady, myLoc.startFromLocation, myLoc.myLocation, viaStations, stationList]);
 
   // ---------- "place custom stop" mode ----------
   useEffect(() => {
@@ -759,31 +618,12 @@ export default function RoutePlanner() {
     closePopover();
   };
 
-  // ---------- custom stop by address — the alternative to clicking the map ----------
-  // Guards a search issued while a slower/earlier one is still in flight
-  // from overwriting a newer result, same race-guard spirit as
-  // routeRequestIdRef for renderRoute()'s OSRM calls.
-  const addressRequestIdRef = useRef(0);
-
-  const handleAddressSearch = async () => {
-    const q = addressQuery.trim();
-    if (!q) return;
-    const requestId = ++addressRequestIdRef.current;
-    setAddressSearching(true);
-    const results = await geocodeAddress(q);
-    if (requestId !== addressRequestIdRef.current) return; // a newer search superseded this one
-    setAddressSearching(false);
-    setAddressResults(results);
-  };
-
   const handlePickAddressResult = (result) => {
     const map = mapRef.current;
     if (!map) return;
     if (placementMode !== 'idle') setPlacementMode('idle'); // this replaces click-to-place, not alongside it
     map.flyTo({ center: [result.lng, result.lat], zoom: Math.max(map.getZoom(), 14), essential: true });
     openCustomPopover({ lat: result.lat, lng: result.lng }, null, result.shortLabel);
-    setAddressResults(null);
-    setAddressQuery('');
   };
 
   const flyToStop = (loc) => {
@@ -806,46 +646,6 @@ export default function RoutePlanner() {
     map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 700 });
   };
 
-  // ---------- "start from my current location" ----------
-  const toggleStartFromLocation = () => {
-    if (startFromLocation) {
-      setStartFromLocation(false);
-      setMyLocation(null);
-      if (myLocationMarkerRef.current) {
-        myLocationMarkerRef.current.remove();
-        myLocationMarkerRef.current = null;
-      }
-      return;
-    }
-    if (!navigator.geolocation) {
-      showToast('Geolocation is not supported by this browser.');
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setLocating(false);
-        setMyLocation(loc);
-        setStartFromLocation(true);
-
-        const map = mapRef.current;
-        if (map) {
-          if (myLocationMarkerRef.current) myLocationMarkerRef.current.remove();
-          const el = document.createElement('div');
-          el.className = 'user-location';
-          el.innerHTML = '<div class="pulse"></div><div class="dot"></div>';
-          myLocationMarkerRef.current = new maplibregl.Marker({ element: el }).setLngLat([loc.lng, loc.lat]).addTo(map);
-        }
-      },
-      () => {
-        setLocating(false);
-        showToast('Could not get your location — check browser permissions.');
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
-
   // ---------- "route via metro stations" ----------
   const toggleViaStations = async () => {
     const next = !viaStations;
@@ -860,31 +660,16 @@ export default function RoutePlanner() {
   };
 
   // ---------- saved routes: save / load / delete ----------
-  const openSaveModal = () => {
-    setSaveModal({ name: activeRoute ? activeRoute.name : '' });
-  };
-
-  useEffect(() => {
-    if (saveModal) setTimeout(() => saveNameInputRef.current?.focus(), 0);
-  }, [saveModal]);
-
-  const handleSaveSubmit = (e) => {
-    e.preventDefault();
-    if (!saveModal || !saveModal.name.trim()) return;
-    const name = saveModal.name.trim();
+  const handleSaveRoute = (name) => {
     saveRoute(name);
     // Workspace is left as-is on purpose — saving just checkpoints the
     // current route under a name; use "+ New" to start a fresh one.
     showToast(`Saved “${name}”.`);
-    setSaveModal(null);
   };
 
-  const handleSaveAsNew = () => {
-    if (!saveModal || !saveModal.name.trim()) return;
-    const name = saveModal.name.trim();
+  const handleSaveRouteAsNew = (name) => {
     saveRoute(name, { asNew: true });
     showToast(`Saved “${name}” as a new route.`);
-    setSaveModal(null);
   };
 
   const handleNewRoute = () => {
@@ -929,16 +714,6 @@ export default function RoutePlanner() {
     flyToStop({ lat: p.lat, lng: p.lng });
     if (isMobileViewport()) setSheetOpen(false);
   };
-
-  const searchResults = useMemo(() => {
-    const q = addStopQuery.trim().toLowerCase();
-    if (!q) return [];
-    return PANDALS.map((p, idx) => ({ p, idx }))
-      .filter(({ p }) => p.n.toLowerCase().includes(q) || p.ar.toLowerCase().includes(q))
-      .slice(0, 25);
-  }, [addStopQuery]);
-
-  const moveStop = (i, dir) => reorderStops(i, i + dir);
 
   return (
     <div className="route-page">
@@ -1017,14 +792,14 @@ export default function RoutePlanner() {
           <div
             className="toggle-row route-location-toggle"
             role="switch"
-            aria-checked={startFromLocation}
+            aria-checked={myLoc.startFromLocation}
             aria-label="Start the route from my current location"
             tabIndex={0}
-            onClick={toggleStartFromLocation}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleStartFromLocation())}
+            onClick={myLoc.toggle}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), myLoc.toggle())}
           >
-            <span>{locating ? 'Locating…' : 'Start from my location'}</span>
-            <div className={`switch${startFromLocation ? ' on' : ''}`} aria-hidden="true"></div>
+            <span>{myLoc.locating ? 'Locating…' : 'Start from my location'}</span>
+            <div className={`switch${myLoc.startFromLocation ? ' on' : ''}`} aria-hidden="true"></div>
           </div>
 
           <div
@@ -1126,284 +901,38 @@ export default function RoutePlanner() {
             </div>
           )}
 
-          {resolvedStops.length > 0 && (
-            <div className="route-optimize">
-              <button
-                type="button"
-                className="route-optimize-btn"
-                onClick={() => setOptimizePanelOpen((v) => !v)}
-                disabled={resolvedStops.length < 3}
-                title={resolvedStops.length < 3 ? 'Add at least 3 stops to optimize the order' : undefined}
-              >
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M3 17l5-10 4 7 3-5 6 8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                Optimize route
-              </button>
+          <RouteOptimizePanel resolvedStops={resolvedStops} optimizing={optimizing} onOptimize={handleOptimizeRoute} />
 
-              {optimizePanelOpen && resolvedStops.length >= 3 && (
-                <div className="route-optimize-panel">
-                  <div
-                    className="toggle-row"
-                    role="switch"
-                    aria-checked={optimizeFixStart}
-                    aria-label={`Keep ${resolvedStops[0].loc.name} as the starting stop`}
-                    tabIndex={0}
-                    onClick={() => setOptimizeFixStart((v) => !v)}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOptimizeFixStart((v) => !v))}
-                  >
-                    <span>Fix start: {resolvedStops[0].loc.name}</span>
-                    <div className={`switch${optimizeFixStart ? ' on' : ''}`} aria-hidden="true"></div>
-                  </div>
-                  <div
-                    className="toggle-row"
-                    role="switch"
-                    aria-checked={optimizeFixEnd}
-                    aria-label={`Keep ${resolvedStops[resolvedStops.length - 1].loc.name} as the ending stop`}
-                    tabIndex={0}
-                    onClick={() => setOptimizeFixEnd((v) => !v)}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOptimizeFixEnd((v) => !v))}
-                  >
-                    <span>Fix end: {resolvedStops[resolvedStops.length - 1].loc.name}</span>
-                    <div className={`switch${optimizeFixEnd ? ' on' : ''}`} aria-hidden="true"></div>
-                  </div>
-                  <p className="route-save-hint">
-                    {optimizeFixStart && optimizeFixEnd
-                      ? 'Keeps both ends in place, reorders the stops between them.'
-                      : optimizeFixStart
-                      ? 'Keeps the start in place, finds the best order for the rest.'
-                      : optimizeFixEnd
-                      ? 'Keeps the end in place, finds the best order for the rest.'
-                      : 'Finds the shortest order overall — any stop can end up first or last.'}
-                  </p>
-                  <div className="modal-actions">
-                    <button type="button" className="btn-secondary" onClick={() => setOptimizePanelOpen(false)}>
-                      Cancel
-                    </button>
-                    <button type="button" className="btn-primary" onClick={handleOptimizeRoute} disabled={optimizing}>
-                      {optimizing ? 'Optimizing…' : 'Optimize'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          <RouteStopList
+            resolvedStops={resolvedStops}
+            reorderStops={reorderStops}
+            removeStop={removeStop}
+            flyToStop={flyToStop}
+            openCustomPopover={openCustomPopover}
+          />
 
-          <div className="route-stop-list">
-            {resolvedStops.length === 0 && (
-              <p className="route-empty">No stops yet. Click a pandal, search below, or drop a custom pin on the map.</p>
-            )}
-            {resolvedStops.map(({ stop, loc }, i) => (
-              <div
-                key={stop.id}
-                className={`route-stop${dragIndex === i ? ' dragging' : ''}`}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'move';
-                  setDragIndex(i);
-                }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragIndex !== null && dragIndex !== i) reorderStops(dragIndex, i);
-                  setDragIndex(null);
-                }}
-                onDragEnd={() => setDragIndex(null)}
-              >
-                <span className="route-stop-handle" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
-                    <circle cx="8" cy="6" r="1.5" /><circle cx="16" cy="6" r="1.5" />
-                    <circle cx="8" cy="12" r="1.5" /><circle cx="16" cy="12" r="1.5" />
-                    <circle cx="8" cy="18" r="1.5" /><circle cx="16" cy="18" r="1.5" />
-                  </svg>
-                </span>
-                <span className="route-stop-num">{String(i + 1).padStart(2, '0')}</span>
-                <button type="button" className="route-stop-info" onClick={() => flyToStop(loc)}>
-                  <span className="route-stop-name">{loc.name}</span>
-                  <span className="route-stop-sub">{loc.subtitle}</span>
-                </button>
-                <span className="route-stop-move">
-                  <button type="button" disabled={i === 0} aria-label="Move up" onClick={() => moveStop(i, -1)}>
-                    ▲
-                  </button>
-                  <button type="button" disabled={i === resolvedStops.length - 1} aria-label="Move down" onClick={() => moveStop(i, 1)}>
-                    ▼
-                  </button>
-                </span>
-                {stop.type === 'custom' && (
-                  <button
-                    type="button"
-                    className="route-stop-edit"
-                    aria-label="Edit stop"
-                    onClick={() => openCustomPopover({ lat: stop.lat, lng: stop.lng }, stop)}
-                  >
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                      <path d="M12 20h9" strokeLinecap="round" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                )}
-                <button type="button" className="route-stop-remove" aria-label={`Remove ${loc.name}`} onClick={() => removeStop(stop.id)}>
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
+          <RouteAddStop
+            isPandalInRoute={isPandalInRoute}
+            onAddPandal={handleAddPandalFromSearch}
+            onTogglePlacement={() => setPlacementMode((m) => (m === 'custom' ? 'idle' : 'custom'))}
+            onPickAddress={handlePickAddressResult}
+          />
 
-          <div className="route-add-stop">
-            <div className="search-wrap route-search-wrap">
-              <svg className="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="M20 20l-4.3-4.3" strokeLinecap="round" />
-              </svg>
-              <input
-                type="text"
-                placeholder="+ Add stop — search a pandal…"
-                value={addStopQuery}
-                onChange={(e) => setAddStopQuery(e.target.value)}
-              />
-            </div>
-            {searchResults.length > 0 && (
-              <div className="route-search-results">
-                {searchResults.map(({ p, idx }) => (
-                  <button
-                    type="button"
-                    key={idx}
-                    className={`route-search-item${isPandalInRoute(idx) ? ' added' : ''}`}
-                    onClick={() => handleAddPandalFromSearch(idx)}
-                  >
-                    <span>
-                      <span className="route-search-item-name">{p.n}</span>
-                      <span className="route-search-item-sub">{p.ar}</span>
-                    </span>
-                    {isPandalInRoute(idx) && <span className="route-search-item-check">✓</span>}
-                  </button>
-                ))}
-              </div>
-            )}
+          <SaveRouteModal
+            activeRoute={activeRoute}
+            activeRouteId={activeRouteId}
+            stopsCount={stops.length}
+            onSave={handleSaveRoute}
+            onSaveAsNew={handleSaveRouteAsNew}
+          />
 
-            <button
-              type="button"
-              className="route-custom-btn"
-              onClick={() => {
-                setAddStopQuery('');
-                setPlacementMode((m) => (m === 'custom' ? 'idle' : 'custom'));
-              }}
-            >
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                <path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21z" />
-                <circle cx="12" cy="9.5" r="2.3" />
-              </svg>
-              Place custom stop
-            </button>
-
-            <div className="route-address-divider">
-              <span>or</span>
-            </div>
-
-            <form
-              className="route-address-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleAddressSearch();
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Enter an address…"
-                value={addressQuery}
-                onChange={(e) => {
-                  setAddressQuery(e.target.value);
-                  setAddressResults(null);
-                }}
-              />
-              <button type="submit" disabled={!addressQuery.trim() || addressSearching}>
-                {addressSearching ? 'Finding…' : 'Find'}
-              </button>
-            </form>
-            {addressResults && (
-              <div className="route-search-results">
-                {addressResults.length === 0 ? (
-                  <p className="route-empty">No matches — try a more specific address.</p>
-                ) : (
-                  addressResults.map((r, i) => (
-                    <button
-                      type="button"
-                      key={i}
-                      className="route-search-item"
-                      title={r.label}
-                      onClick={() => handlePickAddressResult(r)}
-                    >
-                      <span className="route-search-item-name">{r.shortLabel}</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="route-save-row">
-            <button
-              type="button"
-              className="route-save-btn"
-              onClick={openSaveModal}
-              disabled={stops.length === 0}
-              title={stops.length === 0 ? 'Add at least one stop first' : undefined}
-            >
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" strokeLinejoin="round" />
-                <path d="M17 21v-8H7v8M7 3v5h8" strokeLinejoin="round" />
-              </svg>
-              {activeRouteId ? 'Update saved route' : 'Save route'}
-            </button>
-            <p className="route-save-hint">Saving keeps your stops here — start a new route with “+ New”.</p>
-          </div>
-
-          <div className="route-saved">
-            <div className="route-sidebar-head">
-              <h2>
-                Saved Routes
-                {savedRoutes.length > 0 && <span className="route-count">{savedRoutes.length}</span>}
-              </h2>
-            </div>
-            {savedRoutes.length === 0 ? (
-              <p className="route-empty">Build a route above, then save it with a name to keep it here.</p>
-            ) : (
-              <div className="route-saved-list">
-                {savedRoutes.map((r) => (
-                  <div key={r.id} className={`route-saved-item${activeRouteId === r.id ? ' active' : ''}`}>
-                    <button type="button" className="route-saved-info" onClick={() => handleLoadRoute(r.id)}>
-                      <span className="route-saved-name">{r.name}</span>
-                      <span className="route-saved-sub">
-                        {r.stops.length} stop{r.stops.length === 1 ? '' : 's'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="route-stop-edit"
-                      aria-label={`Fork ${r.name} into a new route`}
-                      title="Fork: start a new route from a copy of this one"
-                      onClick={() => handleForkRoute(r.id)}
-                    >
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                        <rect x="9" y="9" width="12" height="12" rx="2" />
-                        <path d="M6 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V6" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      className="route-stop-remove"
-                      aria-label={`Delete ${r.name}`}
-                      onClick={() => handleDeleteRoute(r.id, r.name)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
+          <SavedRoutesList
+            savedRoutes={savedRoutes}
+            activeRouteId={activeRouteId}
+            onLoad={handleLoadRoute}
+            onFork={handleForkRoute}
+            onDelete={handleDeleteRoute}
+          />
         </aside>
 
         <div className="route-map-wrap">
@@ -1433,95 +962,9 @@ export default function RoutePlanner() {
             </div>
           )}
 
-          {popover && (
-            <form
-              className="route-popover"
-              style={{ left: popover.screen.x, top: popover.screen.y }}
-              onSubmit={savePopover}
-            >
-              <div className="route-popover-head">
-                <span>{popover.editId ? 'Edit stop' : 'New custom stop'}</span>
-                <button type="button" className="modal-close" onClick={closePopover} aria-label="Cancel">
-                  ×
-                </button>
-              </div>
-              <label className="field">
-                <span>Name*</span>
-                <input
-                  ref={nameInputRef}
-                  type="text"
-                  value={popover.name}
-                  onChange={(e) => setPopover({ ...popover, name: e.target.value })}
-                  placeholder="e.g. Breakfast stop"
-                  required
-                />
-              </label>
-              <label className="field">
-                <span>Note (optional)</span>
-                <input
-                  type="text"
-                  value={popover.note}
-                  onChange={(e) => setPopover({ ...popover, note: e.target.value })}
-                  placeholder="e.g. Try the kochuri"
-                />
-              </label>
-              <div className="modal-actions">
-                <button type="button" className="btn-secondary" onClick={closePopover}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-primary" disabled={!popover.name.trim()}>
-                  Save
-                </button>
-              </div>
-            </form>
-          )}
+          <CustomStopPopover popover={popover} setPopover={setPopover} nameInputRef={nameInputRef} onSubmit={savePopover} onClose={closePopover} />
         </div>
       </div>
-
-      <div className={`modal-scrim${saveModal ? ' open' : ''}`} onClick={() => setSaveModal(null)} aria-hidden="true"></div>
-
-      {saveModal && (
-        <div
-          className="route-name-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="saveModalTitle"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="modal-head">
-            <h2 id="saveModalTitle">{activeRouteId ? 'Update route' : 'Save route'}</h2>
-            <button type="button" className="modal-close" onClick={() => setSaveModal(null)} aria-label="Cancel">
-              ×
-            </button>
-          </div>
-          <form onSubmit={handleSaveSubmit}>
-            <label className="field">
-              <span>Route name*</span>
-              <input
-                ref={saveNameInputRef}
-                type="text"
-                value={saveModal.name}
-                onChange={(e) => setSaveModal({ ...saveModal, name: e.target.value })}
-                placeholder="e.g. Sunday evening circuit"
-                required
-              />
-            </label>
-            <div className="modal-actions">
-              <button type="button" className="btn-secondary" onClick={() => setSaveModal(null)}>
-                Cancel
-              </button>
-              {activeRouteId && (
-                <button type="button" className="btn-secondary" onClick={handleSaveAsNew} disabled={!saveModal.name.trim()}>
-                  Save as new
-                </button>
-              )}
-              <button type="submit" className="btn-primary" disabled={!saveModal.name.trim()}>
-                {activeRouteId ? 'Update' : 'Save'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
 
       <div className={`toast${toast ? ' show' : ''}`} role="status" aria-live="polite">
         {toast}

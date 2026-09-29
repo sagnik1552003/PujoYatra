@@ -5,57 +5,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { PANDALS } from '../lib/pandals.js';
 import { MAP_STYLES, getInitialTheme } from '../lib/theme.js';
 import { queryOverpass } from '../lib/overpass.js';
-import { buildGoogleMapsUrl } from '../lib/googleMaps.js';
-import { pandalGuidePath } from '../lib/pandalGuide.js';
+import { isMobileViewport } from '../lib/viewport.js';
+import { popupHtml, addPOILayers, bindPOIEvents, computeBBox, toFeature, emptyFC, LocateControl } from '../lib/mapPopups.js';
 import { useRoute } from '../context/RouteContext.jsx';
-
-// Bounding box of the pandal dataset, excluding the one far-flung outlier
-// (Phulia, tagged "Rest of Bengal"), padded a bit — this is the region
-// we preload restaurants & pharmacies for, up front, once.
-function computeBBox(pandals) {
-  const cityPandals = pandals.filter((p) => p.ar !== 'Rest of Bengal');
-  const PAD = 0.035;
-  return {
-    south: Math.min(...cityPandals.map((p) => p.lat)) - PAD,
-    north: Math.max(...cityPandals.map((p) => p.lat)) + PAD,
-    west: Math.min(...cityPandals.map((p) => p.lng)) - PAD,
-    east: Math.max(...cityPandals.map((p) => p.lng)) + PAD,
-  };
-}
-
-function popupHtml(p, inRoute, pandalIndex) {
-  let badges = '';
-  if (p.m) badges += `<span class="badge marquee">Marquee</span>`;
-  if (p.b) badges += `<span class="badge bonedi">Bonedi</span>`;
-  if (!p.m && !p.b) badges += `<span class="badge">Sarbojanin</span>`;
-  badges += `<span class="badge">${p.ar}</span>`;
-  const routeAction = inRoute
-    ? `<span class="pp-in-route">✓ In your route</span>`
-    : `<button type="button" class="pp-add-route">+ Add to Route</button>`;
-  const gmapsUrl = buildGoogleMapsUrl([{ lat: p.lat, lng: p.lng }]);
-  const guidePath = pandalGuidePath(pandalIndex);
-  return `<div class="pp-name">${p.n}</div>
-          <div class="pp-addr">${p.a}</div>
-          <div class="pp-badges">${badges}</div>
-          <div class="pp-actions">
-            ${routeAction}
-            ${guidePath ? `<a class="pp-guide" href="${guidePath}">Open guide</a>` : ''}
-            <a class="pp-gmaps" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">View in Google Maps ↗</a>
-          </div>`;
-}
-
-const POI_LABELS = { restaurant: 'Restaurant', pharmacy: 'Pharmacy', station: 'Station / Metro' };
-const POI_BADGE_CLASS = { restaurant: 'marquee', pharmacy: 'bonedi', station: 'station' };
-
-function poiPopupHtml(name, kind) {
-  const label = name || POI_LABELS[kind];
-  return `<div class="pp-name" style="font-size:14px;">${label}</div>
-          <div class="pp-badges"><span class="badge ${POI_BADGE_CLASS[kind]}">${POI_LABELS[kind]}</span></div>`;
-}
-
-function emptyFC() {
-  return { type: 'FeatureCollection', features: [] };
-}
+import { useSuggestPandal } from '../hooks/useSuggestPandal.js';
+import { SuggestPandalModal } from '../components/map/SuggestPandalModal.jsx';
 
 // Desktop keeps the panel open by default (matching the old always-visible
 // layout); mobile keeps starting collapsed, same as before. Read once at
@@ -63,124 +17,6 @@ function emptyFC() {
 // resizes, just avoid surprising either breakpoint on first paint.
 function getInitialMenuOpen() {
   return typeof window !== 'undefined' && window.matchMedia('(min-width: 641px)').matches;
-}
-
-function isMobileViewport() {
-  return typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches;
-}
-
-// (Re-)adds the restaurant/pharmacy/station sources & layers. Called on the
-// initial load and again after every theme swap, since setStyle() wipes them.
-function addPOILayers(
-  map,
-  { restaurantData, pharmacyData, stationData, restaurantsVisible, pharmaciesVisible, stationsVisible }
-) {
-  map.addSource('restaurants-src', { type: 'geojson', data: restaurantData });
-  map.addSource('pharmacies-src', { type: 'geojson', data: pharmacyData });
-  map.addSource('stations-src', { type: 'geojson', data: stationData });
-
-  map.addLayer({
-    id: 'restaurants-layer',
-    type: 'circle',
-    source: 'restaurants-src',
-    layout: { visibility: restaurantsVisible ? 'visible' : 'none' },
-    paint: {
-      'circle-radius': 5,
-      'circle-color': '#f0b429',
-      'circle-stroke-width': 1.5,
-      'circle-stroke-color': '#111111',
-    },
-  });
-  map.addLayer({
-    id: 'pharmacies-layer',
-    type: 'circle',
-    source: 'pharmacies-src',
-    layout: { visibility: pharmaciesVisible ? 'visible' : 'none' },
-    paint: {
-      'circle-radius': 5,
-      'circle-color': '#111111',
-      'circle-stroke-width': 1.5,
-      'circle-stroke-color': '#ffffff',
-    },
-  });
-  map.addLayer({
-    id: 'stations-layer',
-    type: 'circle',
-    source: 'stations-src',
-    layout: { visibility: stationsVisible ? 'visible' : 'none' },
-    paint: {
-      'circle-radius': 5.5,
-      'circle-color': '#2f6f9e',
-      'circle-stroke-width': 1.5,
-      'circle-stroke-color': '#ffffff',
-    },
-  });
-}
-
-const POI_LAYER_KIND = {
-  'restaurants-layer': 'restaurant',
-  'pharmacies-layer': 'pharmacy',
-  'stations-layer': 'station',
-};
-
-// Delegated layer events survive setStyle() as long as a layer with the same
-// id exists again, so these only need to be bound once, ever.
-function bindPOIEvents(map) {
-  Object.keys(POI_LAYER_KIND).forEach((id) => {
-    map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
-    map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
-    map.on('click', id, (e) => {
-      const f = e.features[0];
-      new maplibregl.Popup({ offset: 10, maxWidth: '200px' })
-        .setLngLat(f.geometry.coordinates)
-        .setHTML(poiPopupHtml(f.properties.name, POI_LAYER_KIND[id]))
-        .addTo(map);
-    });
-  });
-}
-
-function toFeature(el) {
-  return {
-    type: 'Feature',
-    geometry: { type: 'Point', coordinates: [el.lon, el.lat] },
-    properties: {
-      name: (el.tags && el.tags.name) || null,
-    },
-  };
-}
-
-class LocateControl {
-  constructor(onClick) {
-    this.onClick = onClick;
-  }
-  onAdd(mapRef) {
-    this._map = mapRef;
-    const container = document.createElement('div');
-    container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.title = 'Show my location';
-    btn.style.display = 'flex';
-    btn.style.alignItems = 'center';
-    btn.style.justifyContent = 'center';
-    // `currentColor` + `color: var(--ink)` (rather than a hardcoded stroke)
-    // so the icon actually flips with the theme instead of going invisible
-    // on a dark button.
-    btn.style.color = 'var(--ink)';
-    btn.style.transition = 'color var(--dur-base) var(--ease-out)';
-    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="3"/>
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
-    </svg>`;
-    btn.onclick = this.onClick;
-    container.appendChild(btn);
-    this._container = container;
-    return container;
-  }
-  onRemove() {
-    this._container.parentNode.removeChild(this._container);
-    this._map = undefined;
-  }
 }
 
 export default function PujoMap() {
@@ -230,22 +66,8 @@ export default function PujoMap() {
   const [menuOpen, setMenuOpen] = useState(getInitialMenuOpen);
   const [theme, setTheme] = useState(getInitialTheme);
 
-  // ---------- "suggest a missing pandal" flow ----------
-  // 'idle' -> 'placing' (waiting for a map tap) -> 'form' (pin dropped,
-  // details form open) -> 'success' (summary ready to copy/share)
-  const [suggestMode, setSuggestMode] = useState('idle');
-  const [suggestLatLng, setSuggestLatLng] = useState(null);
-  const [suggestName, setSuggestName] = useState('');
-  const [suggestArea, setSuggestArea] = useState('');
-  const [suggestAddress, setSuggestAddress] = useState('');
-  const [suggestMarquee, setSuggestMarquee] = useState(false);
-  const [suggestBonedi, setSuggestBonedi] = useState(false);
-  const [suggestNotes, setSuggestNotes] = useState('');
-  const [toast, setToast] = useState('');
-
-  const suggestMarkerRef = useRef(null);
-  const suggestNameInputRef = useRef(null);
-  const toastTimerRef = useRef(null);
+  // ---------- "suggest a missing pandal" flow — see hooks/useSuggestPandal.js ----------
+  const suggest = useSuggestPandal(mapRef);
 
   const searchTimerRef = useRef(null);
   const preloadPOIsRef = useRef(null); // set inside the map-init effect, callable from the retry button below
@@ -653,122 +475,6 @@ export default function PujoMap() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
 
-  // ---------- suggest-a-pandal: drop/move the draft marker ----------
-  const placeSuggestMarker = (lngLat) => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (suggestMarkerRef.current) {
-      suggestMarkerRef.current.setLngLat(lngLat);
-      return;
-    }
-    const el = document.createElement('div');
-    el.className = 'suggest-marker';
-    el.innerHTML = '<span class="ring"></span><span class="dot"></span>';
-    const marker = new maplibregl.Marker({ element: el, draggable: true, anchor: 'center' })
-      .setLngLat(lngLat)
-      .addTo(map);
-    marker.on('dragend', () => {
-      const ll = marker.getLngLat();
-      setSuggestLatLng({ lat: ll.lat, lng: ll.lng });
-    });
-    suggestMarkerRef.current = marker;
-  };
-
-  // While 'placing', the next map tap drops the draft marker and opens the form.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || suggestMode !== 'placing') return;
-    map.getCanvas().style.cursor = 'crosshair';
-    const onClick = (e) => {
-      // don't hijack a tap on an existing pandal pin
-      if (e.originalEvent && e.originalEvent.target.closest('.pandal-pin')) return;
-      placeSuggestMarker(e.lngLat);
-      setSuggestLatLng({ lat: e.lngLat.lat, lng: e.lngLat.lng });
-      setSuggestMode('form');
-    };
-    map.on('click', onClick);
-    return () => {
-      map.off('click', onClick);
-      map.getCanvas().style.cursor = '';
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suggestMode]);
-
-  // Escape cancels placing/the form entirely, from anywhere.
-  useEffect(() => {
-    if (suggestMode === 'idle') return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') cancelSuggest();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suggestMode]);
-
-  // Focus the name field the moment the form appears.
-  useEffect(() => {
-    if (suggestMode === 'form') suggestNameInputRef.current?.focus();
-  }, [suggestMode]);
-
-  const showToast = (msg) => {
-    setToast(msg);
-    clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(''), 3200);
-  };
-
-  const startSuggesting = () => {
-    setMenuOpen(false); // reveal the map so there's something to tap
-    setSuggestMode('placing');
-  };
-
-  const cancelSuggest = () => {
-    if (suggestMarkerRef.current) {
-      suggestMarkerRef.current.remove();
-      suggestMarkerRef.current = null;
-    }
-    setSuggestMode('idle');
-    setSuggestLatLng(null);
-    setSuggestName('');
-    setSuggestArea('');
-    setSuggestAddress('');
-    setSuggestMarquee(false);
-    setSuggestBonedi(false);
-    setSuggestNotes('');
-  };
-
-  const handleSuggestSubmit = (e) => {
-    e.preventDefault();
-    if (!suggestName.trim() || !suggestLatLng) return;
-    setSuggestMode('success');
-  };
-
-  const buildSuggestSummary = () => {
-    const type = [suggestMarquee && 'Marquee', suggestBonedi && 'Bonedi'].filter(Boolean).join(', ') || 'Sarbojanin';
-    const lat = suggestLatLng.lat.toFixed(5);
-    const lng = suggestLatLng.lng.toFixed(5);
-    return [
-      `Pandal name: ${suggestName.trim()}`,
-      `Area: ${suggestArea.trim() || '—'}`,
-      `Address / landmark: ${suggestAddress.trim() || '—'}`,
-      `Type: ${type}`,
-      `Location: ${lat}, ${lng}`,
-      `Map link: https://www.google.com/maps?q=${lat},${lng}`,
-      suggestNotes.trim() ? `Notes: ${suggestNotes.trim()}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
-  };
-
-  const handleCopySummary = async () => {
-    const text = buildSuggestSummary();
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('Copied! Paste it wherever you’d like to send it to us.');
-    } catch {
-      showToast('Could not copy automatically — select the text below and copy it by hand.');
-    }
-  };
-
   const handleSearchChange = (e) => {
     const val = e.target.value;
     clearTimeout(searchTimerRef.current);
@@ -797,6 +503,11 @@ export default function PujoMap() {
     // (matching the toggle's own state) since resetting filters isn't a
     // reason to collapse it out from under the user.
     if (isMobileViewport()) setMenuOpen(false);
+  };
+
+  const startSuggesting = () => {
+    setMenuOpen(false); // reveal the map so there's something to tap
+    suggest.startSuggesting();
   };
 
   return (
@@ -1009,143 +720,7 @@ export default function PujoMap() {
         <span className="status" id="poiStatus">{poiStatus}</span>
       </div>
 
-      {suggestMode === 'placing' && (
-        <div className="suggest-banner" role="status">
-          <span>Tap the map to mark the pandal’s spot</span>
-          <button type="button" onClick={cancelSuggest}>
-            Cancel
-          </button>
-        </div>
-      )}
-
-      <div
-        className={`modal-scrim${suggestMode === 'form' || suggestMode === 'success' ? ' open' : ''}`}
-        onClick={cancelSuggest}
-        aria-hidden="true"
-      ></div>
-
-      {(suggestMode === 'form' || suggestMode === 'success') && (
-        <div className="suggest-modal" role="dialog" aria-modal="true" aria-labelledby="suggestModalTitle" onClick={(e) => e.stopPropagation()}>
-          {suggestMode === 'form' ? (
-            <>
-              <div className="modal-head">
-                <h2 id="suggestModalTitle">Suggest a pandal</h2>
-                <button type="button" className="modal-close" onClick={cancelSuggest} aria-label="Close">
-                  ×
-                </button>
-              </div>
-              <p className="modal-sub">Drop a pin, tell us a little about it, and we’ll take it from there.</p>
-
-              <div className="suggest-location">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21z" />
-                  <circle cx="12" cy="9.5" r="2.3" />
-                </svg>
-                <span>
-                  {suggestLatLng ? `${suggestLatLng.lat.toFixed(5)}, ${suggestLatLng.lng.toFixed(5)}` : 'No location yet'}
-                </span>
-                <button type="button" onClick={() => setSuggestMode('placing')}>
-                  {suggestLatLng ? 'Change location' : 'Place on map'}
-                </button>
-              </div>
-
-              <form onSubmit={handleSuggestSubmit}>
-                <label className="field">
-                  <span>Pandal name*</span>
-                  <input
-                    ref={suggestNameInputRef}
-                    type="text"
-                    value={suggestName}
-                    onChange={(e) => setSuggestName(e.target.value)}
-                    placeholder="e.g. Chetla Agrani Sangha"
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>Area / para</span>
-                  <input
-                    type="text"
-                    list="suggestAreaList"
-                    value={suggestArea}
-                    onChange={(e) => setSuggestArea(e.target.value)}
-                    placeholder="e.g. South Kolkata"
-                  />
-                  <datalist id="suggestAreaList">
-                    {areas.map((a) => (
-                      <option key={a} value={a} />
-                    ))}
-                  </datalist>
-                </label>
-                <label className="field">
-                  <span>Address / landmark</span>
-                  <input
-                    type="text"
-                    value={suggestAddress}
-                    onChange={(e) => setSuggestAddress(e.target.value)}
-                    placeholder="Nearest crossing or landmark"
-                  />
-                </label>
-
-                <div className="suggest-flags">
-                  <label>
-                    <input type="checkbox" checked={suggestMarquee} onChange={(e) => setSuggestMarquee(e.target.checked)} />
-                    Marquee / big-ticket
-                  </label>
-                  <label>
-                    <input type="checkbox" checked={suggestBonedi} onChange={(e) => setSuggestBonedi(e.target.checked)} />
-                    Bonedi (family) puja
-                  </label>
-                </div>
-
-                <label className="field">
-                  <span>Anything else? (optional)</span>
-                  <textarea
-                    value={suggestNotes}
-                    onChange={(e) => setSuggestNotes(e.target.value)}
-                    rows={2}
-                    placeholder="Theme, timings, whatever's useful"
-                  ></textarea>
-                </label>
-
-                <div className="modal-actions">
-                  <button type="button" className="btn-secondary" onClick={cancelSuggest}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn-primary" disabled={!suggestName.trim() || !suggestLatLng}>
-                    Continue
-                  </button>
-                </div>
-              </form>
-            </>
-          ) : (
-            <>
-              <div className="modal-head">
-                <h2 id="suggestModalTitle">Ready to send</h2>
-                <button type="button" className="modal-close" onClick={cancelSuggest} aria-label="Close">
-                  ×
-                </button>
-              </div>
-              <p className="modal-sub">
-                Pujo Yatra doesn’t have a submission box yet — copy this and send it our way (email, social, however you’d
-                reach us) and we’ll get {suggestName.trim()} added.
-              </p>
-              <pre className="suggest-summary">{buildSuggestSummary()}</pre>
-              <div className="modal-actions">
-                <button type="button" className="btn-secondary" onClick={handleCopySummary}>
-                  Copy details
-                </button>
-                <button type="button" className="btn-primary" onClick={cancelSuggest}>
-                  Done
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      <div className={`toast${toast ? ' show' : ''}`} role="status" aria-live="polite">
-        {toast}
-      </div>
+      <SuggestPandalModal {...suggest} areas={areas} />
     </div>
   );
 }
