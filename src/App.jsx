@@ -1,89 +1,35 @@
 import { useEffect, useState } from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
-import { Analytics } from '@vercel/analytics/react';
-import Landing from './pages/Landing.jsx';
-import PujoMap from './pages/PujoMap.jsx';
-import RoutePlanner from './pages/RoutePlanner.jsx';
-import { RouteProvider } from './context/RouteContext.jsx';
+import MstLab from './MstLab.jsx';
 import { loadPandals } from './lib/pandals.js';
 import { getInitialTheme } from './lib/theme.js';
 
-// Every page in this app (Landing's showcase/stats, PujoMap's markers,
-// RoutePlanner's search/pins, RouteContext's resolveStop) reads the PANDALS
-// array assuming it's already there — none of them are written to handle it
-// arriving later. Rather than teach every one of those call sites to wait,
-// the whole app waits here, once, before any of them mount: PANDALS is
-// guaranteed fully loaded (see lib/pandals.js) by the time <Routes> renders
-// for the first time, same as when it was a synchronous JSON import.
+// The page reads PANDALS synchronously everywhere (see lib/pandals.js), so
+// nothing mounts until the dataset has loaded once.
 export default function App() {
-  const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
+  const [status, setStatus] = useState('loading');
 
   useEffect(() => {
-    // Matches what PujoMap/RoutePlanner each do on mount — applied here too
-    // so the loading screen itself (which loads before either of them ever
-    // gets a chance to) isn't stuck in the light theme for a user who has
-    // dark saved.
     document.documentElement.setAttribute('data-theme', getInitialTheme());
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadPandals()
-      .then(() => {
-        if (!cancelled) setStatus('ready');
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const retry = () => {
+  const load = () => {
     setStatus('loading');
     loadPandals()
       .then(() => setStatus('ready'))
       .catch(() => setStatus('error'));
   };
+  useEffect(load, []);
 
+  if (status === 'ready') return <MstLab />;
   return (
-    <>
-      {status === 'ready' && (
-        <RouteProvider>
-          <HashRouter>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/explore" element={<PujoMap />} />
-              <Route path="/route" element={<RoutePlanner />} />
-            </Routes>
-          </HashRouter>
-        </RouteProvider>
-      )}
-      {status === 'loading' && (
-        <div className="app-boot-screen" role="status" aria-live="polite">
-          <span className="app-boot-mark">প</span>
-          <p>Loading Pujo Yatra…</p>
-        </div>
-      )}
+    <div className="boot" role={status === 'error' ? 'alert' : 'status'} aria-live="polite">
+      <img src="/images/durga-face.png" alt="" width="40" height="40" />
+      <p>{status === 'error' ? "Couldn't load the pandal data." : 'Loading pandals…'}</p>
       {status === 'error' && (
-        <div className="app-boot-screen" role="alert">
-          <span className="app-boot-mark">প</span>
-          <p>Couldn't load the pandal data. Check your connection and try again.</p>
-          <button type="button" className="app-boot-retry" onClick={retry}>
-            Retry
-          </button>
-        </div>
+        <button type="button" className="btn btn-primary" onClick={load}>
+          Retry
+        </button>
       )}
-      {/* Renders nothing visible — injects Vercel's analytics beacon script.
-          Kept outside the loading gate above so a page view is still
-          recorded even if the pandal-data fetch is slow or fails. Safe as a
-          no-op on any host other than Vercel (see its docs), so this
-          doesn't need gating behind an env check either. Must be enabled
-          for this project in the Vercel dashboard (Project → Analytics) for
-          data to actually start flowing; the package alone doesn't turn it
-          on. */}
-      <Analytics />
-    </>
+    </div>
   );
 }
