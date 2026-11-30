@@ -20,6 +20,7 @@ import { RouteAddStop } from '../components/route/RouteAddStop.jsx';
 import { RouteOptimizePanel } from '../components/route/RouteOptimizePanel.jsx';
 import { SaveRouteModal } from '../components/route/SaveRouteModal.jsx';
 import { SavedRoutesList } from '../components/route/SavedRoutesList.jsx';
+import ChatLauncherButton from '../components/chat/ChatLauncherButton.jsx';
 import { CustomStopPopover } from '../components/route/CustomStopPopover.jsx';
 
 export default function RoutePlanner() {
@@ -729,6 +730,7 @@ export default function RoutePlanner() {
           <span>Pujo Yatra</span>
         </Link>
         <h1>Route Planner</h1>
+        <ChatLauncherButton />
         <button
           type="button"
           className="theme-btn"

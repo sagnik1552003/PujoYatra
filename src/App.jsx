@@ -5,6 +5,8 @@ import Landing from './pages/Landing.jsx';
 import PujoMap from './pages/PujoMap.jsx';
 import RoutePlanner from './pages/RoutePlanner.jsx';
 import { RouteProvider } from './context/RouteContext.jsx';
+import { ChatProvider } from './context/ChatContext.jsx';
+import ChatPanel from './components/chat/ChatPanel.jsx';
 import { loadPandals } from './lib/pandals.js';
 import { getInitialTheme } from './lib/theme.js';
 
@@ -52,11 +54,17 @@ export default function App() {
       {status === 'ready' && (
         <RouteProvider>
           <HashRouter>
-            <Routes>
-              <Route path="/" element={<Landing />} />
-              <Route path="/explore" element={<PujoMap />} />
-              <Route path="/route" element={<RoutePlanner />} />
-            </Routes>
+            {/* ChatProvider wraps <Routes> so the assistant conversation
+                survives moving between /explore and /route; ChatPanel is a
+                sibling of the pages and shows itself only on those two. */}
+            <ChatProvider>
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/explore" element={<PujoMap />} />
+                <Route path="/route" element={<RoutePlanner />} />
+              </Routes>
+              <ChatPanel />
+            </ChatProvider>
           </HashRouter>
         </RouteProvider>
       )}

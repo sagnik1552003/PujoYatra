@@ -9,6 +9,7 @@ import { isMobileViewport } from '../lib/viewport.js';
 import { popupHtml, addPOILayers, bindPOIEvents, computeBBox, toFeature, emptyFC, LocateControl } from '../lib/mapPopups.js';
 import { useRoute } from '../context/RouteContext.jsx';
 import { useSuggestPandal } from '../hooks/useSuggestPandal.js';
+import ChatLauncherButton from '../components/chat/ChatLauncherButton.jsx';
 import { SuggestPandalModal } from '../components/map/SuggestPandalModal.jsx';
 
 // Desktop keeps the panel open by default (matching the old always-visible
@@ -564,6 +565,7 @@ export default function PujoMap() {
             </svg>
             {stops.length > 0 && <span className="route-nav-badge">{stops.length}</span>}
           </Link>
+          <ChatLauncherButton />
           <button
             type="button"
             className="theme-btn"

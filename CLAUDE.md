@@ -176,6 +176,34 @@ avoid.
 (same reasoning as `vite-overpass-dev-plugin.js`) — local dev doesn't need
 `vercel dev` for this either.
 
+## AI assistant (RAG chatbot) — in progress, `rag/`
+
+Being built in phases on the `feature/rag-chatbot` branch. Start with
+[docs/rag-architecture.md](./docs/rag-architecture.md) (phase status, layout)
+and [decisions.md](./decisions.md) (why each choice was made). `rag/` is
+**server-only**: nothing under `src/` may import from it, so it never ends up
+in the browser bundle (and API keys used there never reach the client).
+`rag/generated/documents.json` is built by `npm run rag:ingest` from
+`pandals.json` + `scripts/pandalContent.mjs` + `src/data/curatedRoutes.js`.
+Re-run it (then `npm run rag:embed`) after changing any of those three.
+
+Since Phase 5 there's a live endpoint and UI:
+- `POST /api/chat` (`api/chat.js`, logic in `api/_chatCore.js`, mirrored for
+  `npm run dev` by `vite-chat-dev-plugin.js`).
+- The "Ask Pujo Yatra" panel: `src/components/chat/`, state in
+  `src/context/ChatContext.jsx` (mounted above `<Routes>` in `App.jsx`),
+  styles in `src/styles.chat.css`. The launcher sits in both map pages'
+  header rows.
+- Needs `GEMINI_API_KEY` in `.env.local` (dev) or in the Vercel project's
+  environment variables (prod). See `.env.example` for every setting.
+- **Dev-server gotcha:** the chat middleware imports `rag/` lazily, and Node
+  caches it for the life of the Vite process. Editing files under `rag/`
+  does **not** take effect until the dev server is restarted (HMR only
+  covers `src/`). This produced a confusing test result once.
+- **Free-tier quota:** Gemini chat models allow 20 requests/day/model on
+  the free tier (decisions.md ADR-010), so live UI tests use it up fast.
+  Prefer mocking `/api/chat` with `page.route()` for UI-only checks.
+
 ## The routing abstraction — `lib/routeGeometry.js`
 
 `getRouteGeometry(points)` takes `[{lat, lng}, ...]` in visit order and
