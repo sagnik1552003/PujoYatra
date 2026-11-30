@@ -7,9 +7,18 @@
     "dev": "vite",
     "build:pandal-pages": "node scripts/buildPandalPages.mjs",
     "build": "npm run build:pandal-pages && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "rag:ingest": "node rag/ingestion/ingest.js",
+    "rag:embed": "node --env-file=.env.local rag/embeddings/embed.js",
+    "rag:search": "node --env-file=.env.local rag/retrieval/search.js",
+    "rag:eval:retrieval": "node --env-file=.env.local rag/evaluation/evalRetrieval.js",
+    "rag:ask": "node --env-file=.env.local rag/chat/ask.js",
+    "rag:compare-models": "node --env-file=.env.local rag/evaluation/compareModels.js"
   },
   "dependencies": {
+    "@langchain/core": "^1.2.20",
+    "@langchain/google-genai": "^2.3.4",
+    "@langchain/textsplitters": "^1.0.2",
     "@vercel/analytics": "^2.0.1",
     "maplibre-gl": "^5.12.0",
     "react": "^18.3.1",

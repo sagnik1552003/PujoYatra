@@ -4,3 +4,5 @@ dist
 *.local
 brag-output
 Claude outputs
+# RAG evaluation: cached query embeddings (regenerable, may be large)
+rag/evaluation/.cache
